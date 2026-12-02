@@ -65,6 +65,75 @@ const DECK_SCHEMA = {
   }
 };
 
+async function callOpenAI(prompt, env, schema = null) {
+  if (!env.OPENAI_API_KEY) throw new Error("PROVIDER_NOT_CONFIGURED:ChatGPT");
+  const model = cleanField(env.OPENAI_MODEL, 100) || "gpt-6.2-astra";
+  const body = {
+    model,
+    input: prompt,
+    max_output_tokens: schema ? 7000 : 2500
+  };
+  if (schema) {
+    body.text = { format: { type: "json_schema", name: "slide_deck", strict: true, schema } };
+  }
+  const response = await fetch("https://api.openai.com/v1/responses", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "authorization": "Bearer " + env.OPENAI_API_KEY
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(60000)
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    console.error("OpenAI API error", response.status, payload?.error?.message || "Unknown error");
+    throw new Error(response.status === 429 ? "ChatGPT đang quá tải hoặc đã hết hạn mức API." : "OpenAI API chưa phản hồi thành công.");
+  }
+  const raw = payload.output_text || (payload.output || [])
+    .flatMap((item) => item.content || [])
+    .filter((part) => part.type === "output_text" || part.type === "text")
+    .map((part) => part.text || "")
+    .join("").trim();
+  if (!raw) throw new Error("ChatGPT chưa trả về nội dung.");
+  return raw;
+}
+
+async function generateTeamDeck({ requestText, subject, level, grade, env }) {
+  const brief = `YÊU CẦU NGƯỜI DÙNG: ${requestText}
+MÔN HỌC: ${subject}
+CẤP HỌC: ${level}
+LỚP: ${grade}`;
+
+  // ChatGPT đóng vai CEO kiêm trưởng nhóm: trực tiếp định hướng sản phẩm và giao việc.
+  const assignments = await callOpenAI(
+    "Bạn là ChatGPT, CEO kiêm trưởng nhóm thiết kế bài giảng. Hãy phân tích yêu cầu và viết một bản giao việc ngắn, rõ ràng cho 3 cộng sự: Gemini nghiên cứu kiến thức và ví dụ; Claude biên tập sư phạm, kiểm tra mạch lạc; Grok đề xuất ý tưởng sáng tạo, hoạt động tương tác và cách trình bày. Đồng thời nêu định hướng cấu trúc bài giảng. Không tạo slide cuối cùng ở bước này.\\n\\n" + brief,
+    env
+  );
+
+  const agentPrompt = (role, task) =>
+    "Bạn là thành viên trong nhóm AI Slide Studio. Hãy hoàn thành phần việc được giao một cách chính xác, hữu ích cho bài giảng học sinh Việt Nam. Trả lời bằng tiếng Việt, có tiêu đề và các ý rõ ràng. Không tự bịa nguồn hoặc dữ kiện.\\n\\nVAI TRÒ: " + role +
+    "\\nNHIỆM VỤ: " + task + "\\n\\nGIAO VIỆC CỦA CEO:\\n" + assignments + "\\n\\n" + brief;
+
+  const [geminiWork, claudeWork, grokWork] = await Promise.all([
+    callTextModel("gemini", agentPrompt("Gemini – nghiên cứu", "Tìm và hệ thống hóa kiến thức cốt lõi, định nghĩa, ví dụ thực tế, dữ kiện cần lưu ý và các hiểu lầm phổ biến."), env),
+    callTextModel("claude", agentPrompt("Claude – biên tập sư phạm", "Đề xuất cách giải thích dễ hiểu theo đối tượng học, trình tự giảng dạy, câu hỏi kiểm tra hiểu bài và rà soát logic."), env),
+    callTextModel("grok", agentPrompt("Grok – sáng tạo và phản biện", "Đề xuất cách mở bài hấp dẫn, hoạt động tương tác, phép so sánh/hình ảnh trực quan và phản biện điểm có thể gây nhàm chán hoặc khó hiểu."), env)
+  ]);
+
+  // CEO trực tiếp viết và tổng hợp deck cuối cùng từ kết quả của cả nhóm.
+  const finalPrompt = "Bạn là ChatGPT, CEO kiêm trưởng nhóm và cũng là người trực tiếp chịu trách nhiệm viết bộ slide cuối cùng. Hãy đọc yêu cầu, định hướng của bạn và đóng góp của cả ba cộng sự; chọn lọc, đối chiếu, loại bỏ nội dung trùng lặp hoặc thiếu chắc chắn; rồi tự tổng hợp thành một bài giảng hoàn chỉnh. Không chia slide theo từng AI. Tạo 8–10 slide có trình tự sư phạm tự nhiên, nội dung cụ thể, dễ hiểu, mỗi slide 2–5 gạch đầu dòng ngắn và gợi ý hình ảnh/bố cục Canva rõ ràng. Nếu có điểm chưa chắc chắn, diễn đạt thận trọng thay vì bịa đặt. Chỉ trả JSON theo schema.\\n\\n" +
+    brief + "\\n\\nĐỊNH HƯỚNG CEO:\\n" + assignments +
+    "\\n\\nĐÓNG GÓP GEMINI – NGHIÊN CỨU:\\n" + geminiWork +
+    "\\n\\nĐÓNG GÓP CLAUDE – SƯ PHẠM:\\n" + claudeWork +
+    "\\n\\nĐÓNG GÓP GROK – SÁNG TẠO/PHẢN BIỆN:\\n" + grokWork;
+  const rawDeck = await callOpenAI(finalPrompt, env, DECK_SCHEMA);
+  return {
+    deck: normalizeDeck(parseModelJson(rawDeck)),
+    team: { ceo: "ChatGPT", members: ["Gemini", "Claude", "Grok"], workflow: "CEO giao việc → 3 AI cộng sự thực hiện song song → ChatGPT tổng hợp và trực tiếp hoàn thiện slide" }
+  };
+}
+
 async function callTextModel(provider, prompt, env) {
   if (provider === "claude") {
     if (!env.ANTHROPIC_API_KEY) throw new Error("PROVIDER_NOT_CONFIGURED:Claude");
@@ -154,18 +223,20 @@ export default {
     if (url.pathname === "/api/providers" && request.method === "GET") {
       return json({
         providers: {
+          chatgpt: Boolean(env.OPENAI_API_KEY),
           gemini: Boolean(env.GEMINI_API_KEY),
           claude: Boolean(env.ANTHROPIC_API_KEY),
-          grok: Boolean(env.XAI_API_KEY)
+          grok: Boolean(env.XAI_API_KEY),
+          team: Boolean(env.OPENAI_API_KEY && env.GEMINI_API_KEY && env.ANTHROPIC_API_KEY && env.XAI_API_KEY)
         }
       });
     }
 
     if (url.pathname === "/api/health") {
-      return json({ ok: true, service: "AI Slide Studio", version: "1.3.0" });
+      return json({ ok: true, service: "AI Slide Studio", version: "1.4.0" });
     }
 
-    if (url.pathname === "/api/generate") {
+    if (url.pathname === "/api/generate" || url.pathname === "/api/team/generate") {
       if (request.method !== "POST") {
         return json({ error: "Phương thức không được hỗ trợ." }, 405);
       }
@@ -192,9 +263,21 @@ export default {
       const subject = cleanField(input.subject, 100) || "Không chỉ định";
       const level = cleanField(input.level, 80) || "Không chỉ định";
       const grade = cleanField(input.grade, 80) || "Không chỉ định";
+      const teamMode = url.pathname === "/api/team/generate" || input.mode === "team";
       const provider = cleanField(input.provider, 20).toLowerCase() || "gemini";
-      if (!["gemini", "claude", "grok"].includes(provider)) {
+      if (!teamMode && !["gemini", "claude", "grok"].includes(provider)) {
         return json({ error: "Nhà cung cấp AI không hợp lệ." }, 400);
+      }
+      if (teamMode) {
+        const missing = [
+          ["OPENAI_API_KEY", "ChatGPT"],
+          ["GEMINI_API_KEY", "Gemini"],
+          ["ANTHROPIC_API_KEY", "Claude"],
+          ["XAI_API_KEY", "Grok"]
+        ].filter(([key]) => !env[key]).map(([, name]) => name);
+        if (missing.length) {
+          return json({ error: "Nhóm AI chưa sẵn sàng. Cần cấu hình API key cho: " + missing.join(", ") + "." }, 503);
+        }
       }
 
       const prompt = `Bạn là chuyên gia thiết kế bài giảng, phương pháp sư phạm và trình bày trực quan cho học sinh Việt Nam.
@@ -233,6 +316,10 @@ Chỉ trả về JSON hợp lệ, không Markdown, không thêm lời giải th�
 }`;
 
       try {
+        if (teamMode) {
+          const result = await generateTeamDeck({ requestText, subject, level, grade, env });
+          return json({ ...result.deck, mode: "team", team: result.team });
+        }
         const raw = await callTextModel(provider, prompt, env);
         let deck;
         try {
