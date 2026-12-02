@@ -59,17 +59,53 @@ async function canvaError(response) {
   const body = await response.json().catch(() => ({}));
   return body.message || body.error_description || body.error || "Canva API không phản hồi thành công.";
 }
+async function refreshAccessToken(token, env) {
+  if (!token.refresh_token || !env.CANVA_CLIENT_ID || !env.CANVA_CLIENT_SECRET) return null;
+  const credentials = btoa(env.CANVA_CLIENT_ID + ":" + env.CANVA_CLIENT_SECRET);
+  const form = new URLSearchParams({
+    grant_type: "refresh_token",
+    refresh_token: token.refresh_token
+  });
+  const response = await fetch(CANVA_TOKEN_URL, {
+    method: "POST",
+    headers: { Authorization: "Basic " + credentials, "Content-Type": "application/x-www-form-urlencoded" },
+    body: form
+  });
+  if (!response.ok) {
+    console.error("Canva token refresh failed", response.status, await canvaError(response));
+    return null;
+  }
+  const refreshed = await response.json();
+  return {
+    access_token: refreshed.access_token,
+    refresh_token: refreshed.refresh_token || token.refresh_token,
+    expires_at: Date.now() + (Number(refreshed.expires_in || 14400) * 1000)
+  };
+}
 async function accessToken(request, env) {
   const sid = await getSessionId(request, env);
   if (!sid) return null;
-  const saved = await env.CANVA_SESSIONS.get("token:" + sid);
+  const key = "token:" + sid;
+  const saved = await env.CANVA_SESSIONS.get(key);
   if (!saved) return null;
-  const token = await decrypt(saved, env.SESSION_SECRET);
-  if (token.expires_at && token.expires_at < Date.now() + 30000) {
-    await env.CANVA_SESSIONS.delete("token:" + sid);
+  let token;
+  try {
+    token = await decrypt(saved, env.SESSION_SECRET);
+  } catch (error) {
+    console.error("Stored Canva token could not be decrypted", error?.message || "");
+    await env.CANVA_SESSIONS.delete(key);
     return null;
   }
-  return token.access_token;
+  if (token.expires_at && token.expires_at < Date.now() + 60000) {
+    const refreshed = await refreshAccessToken(token, env);
+    if (!refreshed?.access_token) {
+      await env.CANVA_SESSIONS.delete(key);
+      return null;
+    }
+    await env.CANVA_SESSIONS.put(key, await encrypt(refreshed, env.SESSION_SECRET));
+    token = refreshed;
+  }
+  return token.access_token || null;
 }
 function cookieHeader(value, maxAge) {
   return "ass_sid=" + encodeURIComponent(value) + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + maxAge;
