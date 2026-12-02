@@ -181,7 +181,7 @@ export async function handleCanvaRequest(request, env) {
 
   if (path === "/api/canva/status" && request.method === "GET") {
     const token = await accessToken(request, env);
-    return json({ connected: Boolean(token) });
+    return json({ connected: Boolean(token), configured: Boolean(env.CANVA_CLIENT_ID && env.CANVA_CLIENT_SECRET) });
   }
 
   if (path === "/api/canva/disconnect" && request.method === "POST") {
