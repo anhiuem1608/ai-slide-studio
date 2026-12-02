@@ -197,27 +197,34 @@ async function loadCompanyBuilding(){
   cube(building,0,.85,-9.58,23.7,1.35,.22,exteriorWall);
   cube(building,0,.85,9.58,23.7,1.35,.22,exteriorWall);
   function addFacadeWindow(x,y,z,w,h,depth,orientation='front'){
-   // Build each window in its own local frame so side-wall windows rotate as a complete assembly.
-   const windowGroup=new THREE.Group();
+   // Construct the assembly directly in the wall's world orientation (no group rotation).
    const frameDepth=Math.max(.08,depth*1.8);
-   cube(windowGroup,0,0,0,w,h,depth,windowGlass);
-   cube(windowGroup,-w/2-.045,0,0,.09,h+.12,frameDepth,windowFrame);
-   cube(windowGroup,w/2+.045,0,0,.09,h+.12,frameDepth,windowFrame);
-   cube(windowGroup,0,-h/2-.045,0,w+.18,.09,frameDepth,windowFrame);
-   cube(windowGroup,0,h/2+.045,0,w+.18,.09,frameDepth,windowFrame);
-   cube(windowGroup,0,0,0,w*.035,h,frameDepth*1.05,windowFrame);
-   cube(windowGroup,0,0,0,w,h*.045,frameDepth*1.05,windowFrame);
-   windowGroup.position.set(x,y,z);
-   if(orientation==='side')windowGroup.rotation.y=Math.PI/2;
-   building.add(windowGroup);
-   return windowGroup;
+   if(orientation==='side'){
+    // Short side walls run along Z: window width and all horizontal rails run along Z.
+    cube(building,x,y,z,depth,h,w,windowGlass);
+    cube(building,x,y,z-w/2-.045,frameDepth,h+.12,.09,windowFrame);
+    cube(building,x,y,z+w/2+.045,frameDepth,h+.12,.09,windowFrame);
+    cube(building,x,y-h/2-.045,z,frameDepth,.09,w+.18,windowFrame);
+    cube(building,x,y+h/2+.045,z,frameDepth,.09,w+.18,windowFrame);
+    cube(building,x,y,z,frameDepth,h,w*.035,windowFrame);
+    cube(building,x,y,z,frameDepth,h*.045,w,windowFrame);
+   }else{
+    // Long front/rear walls run along X.
+    cube(building,x,y,z,w,h,depth,windowGlass);
+    cube(building,x-w/2-.045,y,z,.09,h+.12,frameDepth,windowFrame);
+    cube(building,x+w/2+.045,y,z,.09,h+.12,frameDepth,windowFrame);
+    cube(building,x,y-h/2-.045,z,w+.18,.09,frameDepth,windowFrame);
+    cube(building,x,y+h/2+.045,z,w+.18,.09,frameDepth,windowFrame);
+    cube(building,x,y,z,w*.035,h,frameDepth*1.05,windowFrame);
+    cube(building,x,y,z,w,h*.045,frameDepth*1.05,windowFrame);
+   }
   }
-  // Front and rear windows run horizontally along the X axis.
+  // Long facade: window assemblies are horizontal along X.
   for(const x of [-8.8,-5.3,-1.8,1.8,5.3,8.8]){
    addFacadeWindow(x,.98,-9.71,1.65,.78,.07,'front');
    addFacadeWindow(x,.98,9.71,1.65,.78,.07,'front');
   }
-  // Left and right windows rotate 90 degrees to follow the Z-facing side walls.
+  // Short facade: window assemblies are built directly along Z, parallel to the wall.
   for(const z of [-7.1,-3.55,0,3.55,7.1]){
    addFacadeWindow(-11.98,.98,z,1.55,.78,.07,'side');
    addFacadeWindow(11.98,.98,z,1.55,.78,.07,'side');
