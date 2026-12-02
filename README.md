@@ -72,7 +72,7 @@ Register this exact OAuth redirect URL in the Canva Developer Portal:
 https://ai-slide-studio.h9w2p65myd.workers.dev/api/canva/callback
 ```
 
-Enable the `design:content:write` scope. The app uses a public/private user OAuth flow (PKCE), not service-app credentials.
+Enable the `design:content:write` and `profile:read` scopes. The app uses a public/private user OAuth flow (PKCE), not service-app credentials.
 
 After creating the app, add `CANVA_CLIENT_ID` and `CANVA_CLIENT_SECRET` as Worker secrets. Never put the client secret in browser code, GitHub, or chat.
 
@@ -87,7 +87,7 @@ After creating the app, add `CANVA_CLIENT_ID` and `CANVA_CLIENT_SECRET` as Worke
 Tokens are encrypted before being stored in Cloudflare KV. The OAuth state and PKCE verifier are short-lived.
 
 ### Important Canva API limitation
-The current implementation uses Canva's Design Generation API (`POST /v1/generations`) to create editable presentations from a brief and slide outline. Canva currently documents this API as **Preview** and says public integrations using it will not pass Canva's public app review. It also requires the user's `design_generation` capability and Canva AI credits. Treat this as a private/testing integration until Canva makes the API generally available or an approved stable import workflow replaces it.
+The current implementation uses Canva's Design Generation API (`POST /v1/generations`) to create editable presentations from a brief and slide outline. The app checks `GET /v1/users/me/capabilities` before enabling generation; the connected Canva account must include the `design_generation` capability. Canva currently documents this API as **Preview** and says public integrations using it will not pass Canva's public app review. It also requires the user's `design_generation` capability and Canva AI credits. Treat this as a private/testing integration until Canva makes the API generally available or an approved stable import workflow replaces it.
 
 ### Deployment status
 Backend OAuth and generation code has been uploaded to the Cloudflare Worker and a deployment was created. End-to-end Canva authorization cannot be completed until the Developer app is created and its client credentials are configured. The browser UI exposes the connect and generate actions directly from `public/index.html`. The Worker serves the static assets without rewriting the HTML.
