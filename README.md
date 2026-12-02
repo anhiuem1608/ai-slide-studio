@@ -67,13 +67,13 @@ The Worker now includes a backend OAuth 2.0 Authorization Code + PKCE flow and C
   - `CANVA_CLIENT_SECRET`
 
 ### Canva Developer app setup
-Register this exact OAuth redirect URL in the Canva Developer Portal:
+Create a **public or private user app** (not a service app), enable the **Canva REST APIs** integration method, then register this exact OAuth redirect URL in the Canva Developer Portal:
 
 ```
 https://ai-slide-studio.h9w2p65myd.workers.dev/api/canva/callback
 ```
 
-Enable the `design:content:write` and `profile:read` scopes. The app uses a public/private user OAuth flow (PKCE), not service-app credentials.
+Enable both `design:content:write` and `profile:read` scopes. The app uses the public/private user OAuth flow with PKCE. The connected account must also have Canva AI and Magic Design eligibility for the `design_generation` capability.
 
 After creating the app, add `CANVA_CLIENT_ID` and `CANVA_CLIENT_SECRET` as Worker secrets. Never put the client secret in browser code, GitHub, or chat.
 
