@@ -257,14 +257,17 @@ loadCompanyBuilding();
 function renderDirectorStructure(directors){
  companySceneApi?.setDirectors(directors);
  const byId=Object.fromEntries(directors.map(d=>[d.id,d]));
- const floors=document.querySelectorAll('.floor-chip');
- floors.forEach(btn=>{if(btn.dataset.floor!=='all'){const d=byId[({4:'gemini',3:'groq',2:'cloudflare',1:'openrouter'})[btn.dataset.floor]];if(d)btn.textContent='Tầng '+btn.dataset.floor+' · '+d.name;}});
- const active=document.querySelector('.floor-chip.active')?.dataset.floor||'all';
- if(active==='all')renderCompanyDetail('Công ty đã được 4 giám đốc tổ chức',directors.map(d=>d.name+': '+d.departments.length+' phòng ban').join(' · '));
+ const directorLabels={gemini:'Gemini · Điều hành',groq:'Groq · Nghiên cứu',cloudflare:'Cloudflare · Sư phạm',openrouter:'OpenRouter · Sáng tạo'};
+ document.querySelectorAll('.floor-chip').forEach(btn=>{
+  const id=btn.dataset.director;
+  if(id&&id!=='all'&&byId[id])btn.textContent=directorLabels[id]||byId[id].name;
+ });
+ const active=document.querySelector('.floor-chip.active')?.dataset.director||'all';
+ if(active==='all')renderCompanyDetail('Công ty đã được 4 giám đốc tổ chức',directors.map(d=>d.name+': '+d.departments.length+' phòng ban').join(' · '),directors.flatMap(d=>d.departments||[]));
 }
 document.querySelector('#organize-company').addEventListener('click',async()=>{
  const btn=document.querySelector('#organize-company');btn.disabled=true;btn.textContent='Đang họp ban giám đốc...';
- try{const response=await fetch('/api/company/structure',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});const data=await response.json();if(!response.ok)throw new Error(data.error||'Không thể tổ chức công ty lúc này.');window.companyOrganization=data.directors;renderDirectorStructure(data.directors);const total=data.directors.reduce((n,d)=>n+d.departments.reduce((m,p)=>m+p.agents.length,0),0);renderCompanyDetail('Ban giám đốc đã hoàn tất tái cơ cấu', '4 giám đốc đã lập '+data.directors.reduce((n,d)=>n+d.departments.length,0)+' phòng ban và phân công '+total+' Agent chuyên trách. Chọn tầng để xem chi tiết.',data.directors.flatMap(d=>d.departments));btn.textContent='✓ Đã tổ chức xong';}
+ try{const response=await fetch('/api/company/structure',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});const data=await response.json();if(!response.ok)throw new Error(data.error||'Không thể tổ chức công ty lúc này.');window.companyOrganization=data.directors;renderDirectorStructure(data.directors);const total=data.directors.reduce((n,d)=>n+d.departments.reduce((m,p)=>m+p.agents.length,0),0);renderCompanyDetail('Ban giám đốc đã hoàn tất tái cơ cấu', '4 giám đốc đã lập '+data.directors.reduce((n,d)=>n+d.departments.length,0)+' phòng ban và phân công '+total+' Agent chuyên trách. Chạm vào từng khu làm việc trên cùng mặt bằng để xem chi tiết.',data.directors.flatMap(d=>d.departments));btn.textContent='✓ Đã tổ chức xong';}
  catch(error){renderCompanyDetail('Chưa thể tạo cơ cấu tự động',error.message);btn.textContent='Thử tổ chức lại';}
  finally{btn.disabled=false;}
 });
