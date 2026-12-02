@@ -120,8 +120,8 @@ footer{margin-top:28px;color:#626d89;font-size:12px;text-align:center}
   <div class="company-controls"><button class="secondary company-control" id="view-home" type="button">Toàn cảnh</button><button class="secondary company-control" id="view-top" type="button">Nhìn từ trên</button><button class="secondary company-control" id="view-reset" type="button">Đặt lại góc nhìn</button></div>
   <div class="company-hint">Kéo để xoay · Cuộn/chụm để thu phóng · Chạm vào phòng ban để xem</div>
  </div>
- <div class="company-stage-wrap"><div class="ai-stage company-stage" id="ai-stage"><div class="ai-fallback">Đang dựng trụ sở công ty 3D…</div></div><div class="company-floor-nav" id="company-floor-nav"><button class="floor-chip active" data-floor="all" type="button">Toàn công ty</button><button class="floor-chip" data-floor="4" type="button">Tầng 4 · Điều hành</button><button class="floor-chip" data-floor="3" type="button">Tầng 3 · Nghiên cứu</button><button class="floor-chip" data-floor="2" type="button">Tầng 2 · Sư phạm</button><button class="floor-chip" data-floor="1" type="button">Tầng 1 · Sáng tạo</button></div></div>
- <div class="company-detail" id="company-detail"><div><span class="detail-kicker">SƠ ĐỒ TỔ CHỨC</span><h3>Chọn một tầng hoặc phòng ban</h3><p>4 giám đốc AI sẽ tự đề xuất các phòng ban và đội Agent trực thuộc.</p></div></div>
+ <div class="company-stage-wrap"><div class="ai-stage company-stage" id="ai-stage"><div class="ai-fallback">Đang dựng trụ sở công ty 3D…</div></div><div class="company-floor-nav" id="company-floor-nav"><button class="floor-chip active" data-director="all" type="button">Toàn công ty</button><button class="floor-chip" data-director="gemini" type="button">Gemini · Điều hành</button><button class="floor-chip" data-director="groq" type="button">Groq · Nghiên cứu</button><button class="floor-chip" data-director="cloudflare" type="button">Cloudflare · Sư phạm</button><button class="floor-chip" data-director="openrouter" type="button">OpenRouter · Sáng tạo</button></div></div>
+ <div class="company-detail" id="company-detail"><div><span class="detail-kicker">SƠ ĐỒ TỔ CHỨC</span><h3>Chọn một khu giám đốc hoặc phòng ban</h3><p>4 giám đốc AI sẽ tự đề xuất các phòng ban và đội Agent trực thuộc.</p></div></div>
  <div class="company-directors">
   <div class="director-card"><i style="background:#9c8cff"></i><div><b>Gemini</b><span>Giám đốc điều hành & chiến lược</span></div></div>
   <div class="director-card"><i style="background:#f4a261"></i><div><b>Groq</b><span>Giám đốc nghiên cứu & tri thức</span></div></div>
@@ -167,74 +167,90 @@ function renderCompanyDetail(title,description,departments=[]){
 async function loadCompanyBuilding(){
  const stage=document.querySelector('#ai-stage');
  try{
-  const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js');
+  const THREE=await import('three');
   const {OrbitControls}=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/controls/OrbitControls.js');
   stage.innerHTML='';
   const w=Math.max(stage.clientWidth,320),h=stage.clientHeight||520;
   const scene=new THREE.Scene();
-  const camera=new THREE.PerspectiveCamera(38,w/h,.1,100);camera.position.set(12,9,14);
+  const camera=new THREE.PerspectiveCamera(38,w/h,.1,100);camera.position.set(13,11,15);
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));renderer.setSize(w,h);renderer.outputColorSpace=THREE.SRGBColorSpace;stage.append(renderer.domElement);
-  const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.06;controls.minDistance=7;controls.maxDistance=27;controls.maxPolarAngle=Math.PI*.49;controls.target.set(0,4.1,0);
+  const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.06;controls.minDistance=7;controls.maxDistance=28;controls.maxPolarAngle=Math.PI*.49;controls.target.set(0,0.6,0);
   scene.add(new THREE.HemisphereLight(0xdde8ff,0x18243d,2.2));
   const key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(-7,13,9);scene.add(key);
-  const rim=new THREE.PointLight(0x7868ff,36,30);rim.position.set(5,8,5);scene.add(rim);
-  const ground=new THREE.Mesh(new THREE.CircleGeometry(12,80),new THREE.MeshStandardMaterial({color:0x111a2d,roughness:.85,metalness:.2}));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
-  const grid=new THREE.GridHelper(22,22,0x38466d,0x26334f);grid.position.y=-.1;scene.add(grid);
+  const rim=new THREE.PointLight(0x7868ff,38,30);rim.position.set(5,8,5);scene.add(rim);
+  const ground=new THREE.Mesh(new THREE.CircleGeometry(14,80),new THREE.MeshStandardMaterial({color:0x111a2d,roughness:.85,metalness:.2}));ground.rotation.x=-Math.PI/2;ground.position.y=-.3;scene.add(ground);
+  const grid=new THREE.GridHelper(24,24,0x38466d,0x26334f);grid.position.y=-.29;scene.add(grid);
   const building=new THREE.Group();scene.add(building);
-  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),pickables=[],floorGroups={};
+  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),pickables=[];
   let directorData=defaultCompany.directors;
   const mat=(color,metalness=.35,roughness=.35,transparent=false,opacity=1)=>new THREE.MeshStandardMaterial({color,metalness,roughness,transparent,opacity,side:THREE.DoubleSide});
   function cube(parent,x,y,z,sx,sy,sz,material){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);parent.add(m);return m;}
-  const dark=mat(0x17223a,.55,.3),glass=mat(0x7e9bd0,.35,.18,true,.13),edge=mat(0x53658c,.7,.24),floorMat=mat(0x283754,.55,.3);
-  // Four-story glass headquarters with open front so each floor and room remains visible.
-  cube(building,0,0,0,9.3,.35,7.2,mat(0x283653,.55,.35));
-  for(let f=1;f<=4;f++){
-   const y=f*2.45;
-   const floorGroup=new THREE.Group();floorGroup.position.y=y;building.add(floorGroup);floorGroups[f]=floorGroup;
-   cube(floorGroup,0,0,0,9.0,.18,6.9,floorMat);
-   cube(floorGroup,0,1.13,-3.38,9,.08,.12,edge);
-   cube(floorGroup,-4.42,1.13,0,.12,.08,6.8,edge);cube(floorGroup,4.42,1.13,0,.12,.08,6.8,edge);
-   cube(floorGroup,-4.48,.58,0,.08,1.16,6.7,glass);cube(floorGroup,4.48,.58,0,.08,1.16,6.7,glass);
-   cube(floorGroup,0,.58,-3.43,8.9,1.16,.08,glass);
-   // interior partitions form three distinct offices, with the front kept open for inspection
-   cube(floorGroup,-1.55,.58,-.55,.07,1.16,5.55,edge);
-   cube(floorGroup,1.45,.58,-.55,.07,1.16,5.55,edge);
-   cube(floorGroup,-3,.58,1.2,2.9,.07,.07,edge);
-   cube(floorGroup,2.9,.58,1.2,2.8,.07,.07,edge);
-   const d=directorData[f-1],color=d.color;
-   // illuminated executive suite / director marker
-   const halo=new THREE.Mesh(new THREE.TorusGeometry(.58,.045,10,48),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95}));halo.rotation.x=Math.PI/2;halo.position.set(0,.18,2.45);floorGroup.add(halo);
-   const plinth=new THREE.Mesh(new THREE.CylinderGeometry(.42,.5,.28,32),mat(color,.55,.28));plinth.position.set(0,.3,2.45);floorGroup.add(plinth);
-   const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.34,1),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.45,metalness:.5,roughness:.2}));orb.position.set(0,.85,2.45);floorGroup.add(orb);
-   const office=cube(floorGroup,0,.62,2.45,1.2,.035,.82,mat(color,.4,.25,true,.28));office.userData={floor:f,kind:'director',director:d};pickables.push(office);
-   // desks and screens inside departments, not humanoid mascots
-   for(let room=0;room<3;room++){
-    const x=[-3,0,3][room],z=-1.15;
-    cube(floorGroup,x,.28,z,1.2,.12,.72,mat(0x354666,.6,.32));
-    cube(floorGroup,x,.78,z-.2,.62,.48,.07,mat(0x26324d,.55,.28));
-    cube(floorGroup,x,.79,z-.15,.48,.31,.018,mat(room===0?0x7e74ff:room===1?0x55c8c0:0x68aaff,.35,.2,true,.72));
-    const hit=cube(floorGroup,x,.18,z,1.35,.08,.95,mat(color,.2,.4,true,.08));hit.userData={floor:f,kind:'department',director:d,room};pickables.push(hit);
+  const glass=mat(0x7e9bd0,.35,.18,true,.14),edge=mat(0x53658c,.7,.24),floorMat=mat(0x283754,.55,.3);
+  // One spacious, open-plan headquarters: four director wings around a shared central collaboration hub.
+  cube(building,0,0,0,12.5,.3,10.2,mat(0x283653,.55,.35));
+  cube(building,0,.18,-5.0,12.4,.08,.12,edge);
+  cube(building,-6.18,.18,0,.12,.08,10,edge);cube(building,6.18,.18,0,.12,.08,10,edge);
+  cube(building,-6.22,.85,0,.08,1.35,9.9,glass);cube(building,6.22,.85,0,.08,1.35,9.9,glass);
+  cube(building,0,.85,-5.05,12.35,1.35,.08,glass);
+  // Low glass partitions define four departments while keeping the whole single floor visible.
+  cube(building,0,.58,-1.25,.07,1.05,7.1,edge);
+  cube(building,-3.05,.58,0,5.95,1.05,.07,edge);
+  cube(building,3.05,.58,0,5.95,1.05,.07,edge);
+  cube(building,0,.58,2.55,12.1,1.05,.07,edge);
+  // Shared meeting atrium, in the middle of the four director offices.
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.35,.22,48),mat(0x8c7cff,.6,.25));hub.position.set(0,.32,.65);building.add(hub);
+  const hubRing=new THREE.Mesh(new THREE.TorusGeometry(1.05,.045,8,64),new THREE.MeshBasicMaterial({color:0xc1b6ff}));hubRing.rotation.x=Math.PI/2;hubRing.position.set(0,.48,.65);building.add(hubRing);
+  const hubLabel=document.createElement('canvas');hubLabel.width=512;hubLabel.height=128;const hc=hubLabel.getContext('2d');hc.fillStyle='#111a2d';hc.fillRect(0,0,512,128);hc.fillStyle='#ffffff';hc.font='bold 38px system-ui';hc.fillText('AI SLIDE STUDIO',20,55);hc.fillStyle='#b9c4e4';hc.font='24px system-ui';hc.fillText('TRUNG TÂM ĐIỀU PHỐI',20,94);
+  const hubTex=new THREE.CanvasTexture(hubLabel);const hubSign=new THREE.Mesh(new THREE.PlaneGeometry(3.4,.85),new THREE.MeshBasicMaterial({map:hubTex,transparent:true}));hubSign.position.set(0,1.1,.65);building.add(hubSign);
+  const zones=[
+   {x:-3.2,z:-3.35,rotation:0},{x:3.2,z:-3.35,rotation:0},
+   {x:-3.2,z:3.65,rotation:0},{x:3.2,z:3.65,rotation:0}
+  ];
+  function makeText(text,color){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#10182b';ctx.fillRect(0,0,512,128);ctx.fillStyle='#ffffff';ctx.font='bold 34px system-ui';ctx.fillText(text.toUpperCase(),18,52);ctx.fillStyle='#aeb9d8';ctx.font='23px system-ui';ctx.fillText('KHU GIÁM ĐỐC & PHÒNG BAN',18,91);const tex=new THREE.CanvasTexture(c);return new THREE.Mesh(new THREE.PlaneGeometry(3.1,.78),new THREE.MeshBasicMaterial({map:tex,transparent:true}));}
+  directorData.forEach((d,index)=>{
+   const zone=zones[index],color=d.color;
+   const accent=mat(color,.45,.3);
+   // Executive desk and illuminated director marker.
+   cube(building,zone.x,.31,zone.z,2.1,.13,1.05,mat(0x354666,.6,.32));
+   cube(building,zone.x,.9,zone.z-.3,.9,.62,.08,mat(0x26324d,.55,.28));
+   cube(building,zone.x,.91,zone.z-.25,.72,.43,.025,mat(color,.35,.2,true,.75));
+   const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.31,1),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.45,metalness:.5,roughness:.2}));orb.position.set(zone.x,1.12,zone.z+.85);building.add(orb);
+   const halo=new THREE.Mesh(new THREE.TorusGeometry(.48,.035,8,40),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9}));halo.rotation.x=Math.PI/2;halo.position.set(zone.x,.42,zone.z+.85);building.add(halo);
+   const nameplate=makeText(d.name,color);nameplate.position.set(zone.x,1.8,zone.z-1.25);building.add(nameplate);
+   const directorHit=cube(building,zone.x,.19,zone.z,2.55,.08,2.25,mat(color,.2,.4,true,.12));directorHit.userData={kind:'director',director:d};pickables.push(directorHit);
+   // Two visible specialist department desks in each director wing.
+   const deptPositions=[{x:zone.x-1.05,z:zone.z+1.45},{x:zone.x+1.05,z:zone.z+1.45}];
+   deptPositions.forEach((pos,room)=>{
+    cube(building,pos.x,.28,pos.z,1.0,.1,.58,mat(0x354666,.6,.32));
+    cube(building,pos.x,.68,pos.z-.16,.52,.38,.06,mat(0x26324d,.55,.28));
+    cube(building,pos.x,.69,pos.z-.12,.4,.25,.02,mat(room?0x55c8c0:0x7e74ff,.35,.2,true,.75));
+    const hit=cube(building,pos.x,.16,pos.z,1.12,.07,.75,mat(color,.2,.4,true,.09));hit.userData={kind:'department',director:d,room};pickables.push(hit);
+   });
+   const glow=new THREE.PointLight(color,9,5);glow.position.set(zone.x,2.2,zone.z);building.add(glow);
+  });
+  // Single continuous glass roof canopy, slightly raised to retain the office-building silhouette.
+  const roof=cube(building,0,2.25,-.1,12.35,.12,10.0,mat(0x53658c,.5,.25,true,.08));
+  const companySign=makeText('AI SLIDE STUDIO',0xa99aff);companySign.position.set(0,2.7,-4.75);companySign.scale.set(1.1,1.1,1);building.add(companySign);
+  function focusDirector(d,room=null){
+   if(!d){camera.position.set(13,11,15);controls.target.set(0,.6,0);renderCompanyDetail('Trụ sở công ty · Một mặt bằng','Bốn khối giám đốc cùng làm việc trên một mặt bằng mở, kết nối qua trung tâm điều phối. Chạm vào khu vực của từng giám đốc để xem phòng ban và Agent trực thuộc.',directorData.flatMap(x=>x.departments||[]));}
+   else{
+    const dep=room!==null?d.departments?.[room]:null;
+    camera.position.set((zones[directorData.findIndex(x=>x.id===d.id)]?.x||0)+5,6,(zones[directorData.findIndex(x=>x.id===d.id)]?.z||0)+6);
+    controls.target.set(zones[directorData.findIndex(x=>x.id===d.id)]?.x||0,.5,zones[directorData.findIndex(x=>x.id===d.id)]?.z||0);
+    renderCompanyDetail(dep?.name||d.name+' · '+d.title,dep?.mission||d.mission,dep?[dep]:d.departments||[]);
    }
-   const labelCanvas=document.createElement('canvas');labelCanvas.width=512;labelCanvas.height=128;const ctx=labelCanvas.getContext('2d');ctx.fillStyle='#10182b';ctx.fillRect(0,0,512,128);ctx.fillStyle='#ffffff';ctx.font='bold 34px system-ui';ctx.fillText('TẦNG '+f+' · '+d.name.toUpperCase(),20,53);ctx.fillStyle='#aeb9d8';ctx.font='24px system-ui';ctx.fillText(d.title,20,91);const tex=new THREE.CanvasTexture(labelCanvas);const sign=new THREE.Mesh(new THREE.PlaneGeometry(3.5,.88),new THREE.MeshBasicMaterial({map:tex,transparent:true}));sign.position.set(0,1.72,3.42);floorGroup.add(sign);
+   controls.update();
   }
-  // transparent outer glass facade, split into panels
-  for(const x of [-4.5,4.5])for(let f=0;f<4;f++){const panel=cube(building,x,f*2.45+1.2,-3.48,.08,2.25,6.95,glass);panel.userData={floor:f+1,kind:'floor',director:directorData[f]};pickables.push(panel);}
-  for(let f=1;f<=4;f++){const ring=new THREE.Mesh(new THREE.TorusGeometry(5.1,.018,6,80),new THREE.MeshBasicMaterial({color:directorData[f-1].color,transparent:true,opacity:.55}));ring.rotation.x=Math.PI/2;ring.position.y=f*2.45;building.add(ring);}
-  // rooftop heli-pad and company monogram
-  const roof=cube(building,0,10.02,0,9.2,.22,7.1,mat(0x35466a,.65,.28));const helipad=new THREE.Mesh(new THREE.TorusGeometry(1.25,.055,8,64),new THREE.MeshBasicMaterial({color:0x9d8cff}));helipad.rotation.x=Math.PI/2;helipad.position.set(0,10.17,0);building.add(helipad);
-  const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=128;const sx=signCanvas.getContext('2d');sx.fillStyle='#a99aff';sx.font='bold 48px system-ui';sx.fillText('AI SLIDE STUDIO',18,68);const signTex=new THREE.CanvasTexture(signCanvas);const roofSign=new THREE.Mesh(new THREE.PlaneGeometry(4,1),new THREE.MeshBasicMaterial({map:signTex,transparent:true,side:THREE.DoubleSide}));roofSign.position.set(0,10.35,2.7);roofSign.rotation.x=-.25;building.add(roofSign);
-  let activeFloor='all';
-  function focusFloor(f){activeFloor=String(f);document.querySelectorAll('.floor-chip').forEach(b=>b.classList.toggle('active',b.dataset.floor===activeFloor));Object.entries(floorGroups).forEach(([key,g])=>{g.traverse(o=>{if(o.material&&o.material.transparent)o.material.opacity=(activeFloor==='all'||activeFloor===key)?.22:.035;});g.visible=activeFloor==='all'||activeFloor===key;});if(activeFloor==='all'){camera.position.set(12,9,14);controls.target.set(0,4.1,0);renderCompanyDetail('Toàn bộ trụ sở','Công ty gồm 4 khối điều hành. Chọn tầng để khám phá từng giám đốc và các phòng ban trực thuộc.');}else{const d=directorData[Number(activeFloor)-1];camera.position.set(9,Number(activeFloor)*2.45+2,10);controls.target.set(0,Number(activeFloor)*2.45,0);renderCompanyDetail('Tầng '+activeFloor+' · '+d.name,d.mission,d.departments||[]);}controls.update();}
-  function onPointer(e){const rect=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(pickables,false);if(!hits.length)return;const data=hits[0].object.userData;if(data.director){focusFloor(data.floor);if(data.kind==='department'){const d=data.director;renderCompanyDetail(d.departments?.[data.room]?.name||d.name,d.departments?.[data.room]?.mission||d.mission,[d.departments?.[data.room]].filter(Boolean));}}}
+  function onPointer(e){const rect=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(pickables,false);if(!hits.length)return;const data=hits[0].object.userData;if(data.director)focusDirector(data.director,data.kind==='department'?data.room:null);}
   renderer.domElement.addEventListener('pointerup',onPointer);
-  document.querySelectorAll('.floor-chip').forEach(b=>b.addEventListener('click',()=>focusFloor(b.dataset.floor)));
-  document.querySelector('#view-home').onclick=()=>{focusFloor('all');};
-  document.querySelector('#view-top').onclick=()=>{camera.position.set(0,19,.1);controls.target.set(0,4.5,0);controls.update();};
-  document.querySelector('#view-reset').onclick=()=>{camera.position.set(12,9,14);controls.target.set(0,4.1,0);controls.update();};
+  document.querySelectorAll('.floor-chip').forEach(b=>b.addEventListener('click',()=>{const d=directorData.find(x=>x.id===b.dataset.director);focusDirector(d||null);}));
+  document.querySelector('#view-home').onclick=()=>focusDirector(null);
+  document.querySelector('#view-top').onclick=()=>{camera.position.set(0,19,.1);controls.target.set(0,.4,0);controls.update();};
+  document.querySelector('#view-reset').onclick=()=>{camera.position.set(13,11,15);controls.target.set(0,.6,0);controls.update();};
   let raf=0;function animate(){raf=requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}animate();
   const observer=new ResizeObserver(()=>{const nw=Math.max(stage.clientWidth,320),nh=stage.clientHeight||520;camera.aspect=nw/nh;camera.updateProjectionMatrix();renderer.setSize(nw,nh);});observer.observe(stage);
-  companySceneApi={focusFloor,scene,renderer,camera,controls,setDirectors:(list)=>{directorData=list.map(d=>({...defaultCompany.directors.find(x=>x.id===d.id),...d}));}};
-  renderCompanyDetail('Toàn bộ trụ sở','Công ty gồm 4 khối điều hành. Kéo để xoay, chụm hai ngón tay để thu phóng và chọn tầng để xem chi tiết.');
+  companySceneApi={focusFloor:focusDirector,scene,renderer,camera,controls,setDirectors:(list)=>{directorData=list.map(d=>({...defaultCompany.directors.find(x=>x.id===d.id),...d}));}};
+  renderCompanyDetail('Trụ sở công ty · Một mặt bằng','Kéo để xoay toàn bộ công ty, chụm hai ngón tay để thu phóng. Chọn một trong bốn khu giám đốc để xem các phòng ban và Agent.');
  }catch(error){stage.innerHTML='<div class="ai-fallback">Không tải được mô hình trụ sở 3D. Sơ đồ tổ chức vẫn có thể xem bên dưới.</div>';console.warn('3D company building unavailable',error);}
 }
 loadCompanyBuilding();
