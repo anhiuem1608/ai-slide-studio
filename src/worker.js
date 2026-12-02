@@ -153,11 +153,12 @@ async function generateTeamDeck({ requestText, subject, level, grade, env }) {
     }))
   }));
   const directionRaw = await callGemini(
-    "Bạn là Gemini, CEO kiêm điều phối trưởng của AI Slide Studio. Phân tích yêu cầu và giao nhiệm vụ cho 3 giám đốc: Groq nghiên cứu kiến thức, Cloudflare Workers AI biên tập sư phạm, OpenRouter phản biện sáng tạo. Hãy điều phối cả các phòng ban và Agent đã được duyệt trong từng khối. Đề xuất cấu trúc bài học và tiêu chí chất lượng. Chưa tạo slide cuối cùng.\nCƠ CẤU NHÂN SỰ ĐÃ DUYỆT:\n" + JSON.stringify(allWorkforce) + "\n\n" + brief,
+    "Bạn là Gemini, CEO kiêm điều phối trưởng của AI Slide Studio. Phân tích yêu cầu và giao nhiệm vụ cho 3 giám đốc: Groq nghiên cứu kiến thức, Cloudflare Workers AI biên tập sư phạm, OpenRouter phản biện sáng tạo. Hãy chọn đúng phòng ban và Agent đã được duyệt trong cơ cấu; không tự bịa tên nhân sự. Xác định phòng ban nào cần phối hợp trực tiếp với phòng ban nào. Đề xuất cấu trúc bài học và tiêu chí chất lượng. Chưa tạo slide cuối cùng. Chỉ trả JSON hợp lệ dạng {summary:string,assignments:[{directorId:string,departmentName:string,agentRole:string,task:string,collaboratesWith:string[]}]}. directorId chỉ được là groq, cloudflare hoặc openrouter.\nCƠ CẤU NHÂN SỰ ĐÃ DUYỆT:\n" + JSON.stringify(allWorkforce) + "\n\n" + brief,
     env
   );
   let direction = directionRaw;
-  try { direction = JSON.stringify(parseModelJson(directionRaw)); } catch {}
+  let directionPlan = null;
+  try { directionPlan = parseModelJson(directionRaw); direction = JSON.stringify(directionPlan); } catch {}
   const tasks = await Promise.all([
     callGroq(agentPrompt("Groq – nghiên cứu nội dung", "Hệ thống hóa kiến thức cốt lõi, khái niệm, ví dụ, dữ kiện và các hiểu lầm phổ biến; chỉ nêu điều có cơ sở.", brief, direction + "\nNHÂN SỰ ĐƯỢC GIAO QUYỀN TRONG KHỐI:\n" + workforce("groq")), env),
     callCloudflare(agentPrompt("Cloudflare Workers AI – biên tập sư phạm", "Kiểm tra độ phù hợp với cấp học, trình tự giảng dạy, độ dễ hiểu; đề xuất câu hỏi đánh giá và hoạt động thực hành.", brief, direction + "\nNHÂN SỰ ĐƯỢC GIAO QUYỀN TRONG KHỐI:\n" + workforce("cloudflare")), env),
@@ -175,8 +176,27 @@ async function generateTeamDeck({ requestText, subject, level, grade, env }) {
     "\n\nOPENROUTER – SÁNG TẠO/PHẢN BIỆN:\n" + creativeWork;
   const rawDeck = await callGemini(finalPrompt, env);
   const deck = normalizeDeck(parseModelJson(rawDeck));
+  const plannedAssignments = Array.isArray(directionPlan?.assignments) ? directionPlan.assignments : [];
+  const workAssignments = (organization?.directors || []).map((director) => {
+    const plan = plannedAssignments.find(item => item.directorId === director.id);
+    const departments = director.departments || [];
+    const department = departments.find(item => plan && item.name.toLowerCase() === String(plan.departmentName || "").trim().toLowerCase() && (item.agents || []).length)
+      || departments.find(item => (item.agents || []).length);
+    if (!department) return null;
+    const agent = (department.agents || []).find(item => plan && item.role.toLowerCase() === String(plan.agentRole || "").trim().toLowerCase())
+      || department.agents[0];
+    return {
+      directorId: director.id,
+      directorName: director.name,
+      departmentName: department.name,
+      agentRole: agent.role,
+      task: cleanField(plan?.task, 700) || department.mission || director.mission,
+      collaboratesWith: Array.isArray(plan?.collaboratesWith) ? plan.collaboratesWith.filter(id => ["groq","cloudflare","openrouter"].includes(id)) : []
+    };
+  }).filter(Boolean);
   return {
     deck,
+    workAssignments,
     team: {
       ceo: "Gemini",
       members: ["Groq", "Cloudflare Workers AI", "OpenRouter"],
