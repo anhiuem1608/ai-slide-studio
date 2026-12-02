@@ -1,7 +1,7 @@
 const CANVA_AUTHORIZE_URL = "https://www.canva.com/api/oauth/authorize";
 const CANVA_TOKEN_URL = "https://api.canva.com/rest/v1/oauth/token";
 const CANVA_API = "https://api.canva.com/rest/v1";
-const CANVA_SCOPES = ["design:content:write"];
+const CANVA_SCOPES = ["design:content:write", "profile:read"];
 
 function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {
@@ -181,7 +181,28 @@ export async function handleCanvaRequest(request, env) {
 
   if (path === "/api/canva/status" && request.method === "GET") {
     const token = await accessToken(request, env);
-    return json({ connected: Boolean(token), configured: Boolean(env.CANVA_CLIENT_ID && env.CANVA_CLIENT_SECRET) });
+    const result = {
+      connected: Boolean(token),
+      configured: Boolean(env.CANVA_CLIENT_ID && env.CANVA_CLIENT_SECRET),
+      canGenerate: false,
+      capabilityChecked: false
+    };
+    if (token) {
+      try {
+        const capabilityResponse = await fetch(CANVA_API + "/users/me/capabilities", {
+          headers: { Authorization: "Bearer " + token }
+        });
+        if (capabilityResponse.ok) {
+          const capabilityData = await capabilityResponse.json();
+          result.capabilityChecked = true;
+          result.canGenerate = Array.isArray(capabilityData.capabilities) &&
+            capabilityData.capabilities.includes("design_generation");
+        }
+      } catch (error) {
+        console.error("Canva capability check failed", error?.message || "");
+      }
+    }
+    return json(result);
   }
 
   if (path === "/api/canva/disconnect" && request.method === "POST") {
