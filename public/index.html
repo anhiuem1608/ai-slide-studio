@@ -374,20 +374,20 @@ async function loadCompanyBuilding(){
      cube(organizationLayer,x-1.27,.72,z,.055,1.25,1.62,partition);
      cube(organizationLayer,x+1.27,.72,z,.055,1.25,1.62,partition);
      // Solid partition walls leave a clear doorway in the center of each department.
-     const front=z+(index<2?.79:-.79);
+     const front=z+(index<2?.79:-.79),frontSign=index<2?1:-1;
      const roomSideX=zone.x+(col===0?-4.35:4.35);
      cube(organizationLayer,(x+roomSideX)/2,.215,front+(index<2?.24:-.24),Math.abs(roomSideX-x),.025,.42,corridorMat);
      cube(organizationLayer,x-.94,.72,front,.68,1.25,.055,partition);
      cube(organizationLayer,x+.94,.72,front,.68,1.25,.055,partition);
      cube(organizationLayer,x,1.35,front,.58,.07,.055,officeFrame);
-     addRoomDoor(organizationLayer,x,front,.72,1.08,.21,index<2?1:-1,officeFrame,mat(0x76513b,.1,.78),.95);
+     addRoomDoor(organizationLayer,x,front,.72,1.08,.21,frontSign,officeFrame,mat(0x76513b,.1,.78),.95);
      cube(organizationLayer,x,.235,z-.78,2.5,.025,.05,mat(color,.25,.4,true,.72));
      const sign=makeRoomText(dep.name,color);sign.position.set(x,1.58,z+(index<2?-.69:.69));if(index>=2)sign.rotation.y=Math.PI;organizationLayer.add(sign);
      const agents=Array.isArray(dep.agents)?dep.agents.slice(0,4):[];
      agents.forEach((agent,agentIndex)=>{
       const sx=x+(agentIndex%2===0?-.62:.62);
       const sz=z+(agentIndex<2?-.31:.31);
-      const roomMeta={...dep,zoneIndex:index,zoneX:zone.x,zoneZ:zone.z,roomX:x,roomZ:z,frontZ:front,frontSign:index<2?1:-1,column:col,roomIndex:room};
+      const roomMeta={...dep,zoneIndex:index,zoneX:zone.x,zoneZ:zone.z,roomX:x,roomZ:z,frontZ:front,frontSign,column:col,roomIndex:room};
       makeWorkstation(organizationLayer,sx,sz,color,agent.role,d,roomMeta,agent,index<2?-1:1);
      });
      const jobBeacon=new THREE.Group();jobBeacon.visible=false;
