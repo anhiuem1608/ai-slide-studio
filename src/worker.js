@@ -245,7 +245,7 @@ function publicError(error) {
   if (message.endsWith("_RATE_LIMIT")) return "AI " + message.replace("_RATE_LIMIT", "") + " đã hết hạn mức tạm thời. Hãy thử lại sau.";
   const emptyMatch = message.match(/^(Gemini|Groq|Cloudflare|OpenRouter)_EMPTY_RESPONSE$/);
   if (emptyMatch) return "AI " + emptyMatch[1] + " đã phản hồi nhưng không gửi nội dung. Có thể model đang quá tải hoặc trả sai định dạng. Hãy thử lại.";
-  const apiMatch = message.match(/^(Gemini|Groq|Cloudflare|OpenRouter)_API_ERROR_(\\d{3})$/);
+  const apiMatch = message.match(/^(Gemini|Groq|Cloudflare|OpenRouter)_API_ERROR_([0-9]{3})$/);
   if (apiMatch) {
     const status = Number(apiMatch[2]);
     if (status === 401 || status === 403) return "AI " + apiMatch[1] + " từ chối xác thực (HTTP " + status + "). Hãy kiểm tra API key hoặc quyền truy cập model trong Cloudflare.";
@@ -256,6 +256,8 @@ function publicError(error) {
   if (message.endsWith("_API_ERROR")) return "Một dịch vụ AI đang gặp lỗi kết nối. Vui lòng thử lại.";
   if (message === "INVALID_PROVIDER") return "Nhà cung cấp AI không hợp lệ.";
   if (message === "INVALID_DECK") return "Bộ slide AI trả về chưa đạt cấu trúc yêu cầu. Hãy thử lại.";
+  if (error instanceof SyntaxError) return "AI Gemini đã trả về dữ liệu không đúng định dạng JSON. Hãy thử lại; tao đang theo dõi lỗi này để xử lý tiếp.";
+  if (error instanceof TypeError) return "Kết nối tới một dịch vụ AI bị gián đoạn. Hãy thử lại sau.";
   if (error?.name === "TimeoutError" || error?.name === "AbortError") return "AI phản hồi quá lâu. Vui lòng thử lại.";
   return "Không thể tạo slide lúc này. Vui lòng thử lại.";
 }
