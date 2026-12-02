@@ -224,7 +224,7 @@ export async function handleCanvaRequest(request, env) {
       description: String(slide.purpose || slide.visual_suggestion || "").slice(0, 1500),
       points: Array.isArray(slide.bullets) ? slide.bullets.slice(0, 10).map(x => String(x).slice(0, 500)) : []
     }));
-    const brief = ("Tạo bài thuyết trình giáo dục bằng tiếng Việt có thiết kế trực quan, dễ đọc, phù hợp học sinh. Tên: " + title + ". Dùng đúng dàn ý slide được cung cấp; bố cục rõ ràng, màu sắc hài hòa, hình minh họa phù hợp.").slice(0, 5000);
+    const brief = ("Tạo bài thuyết trình GIÁO DỤC CÓ CHUYỂN ĐỘNG bằng tiếng Việt, thiết kế trực quan, hiện đại, dễ đọc, phù hợp học sinh. Tên: " + title + ". Dùng đúng dàn ý slide được cung cấp. ƯU TIÊN HIỆU ỨNG: nếu công cụ tạo thiết kế hỗ trợ, hãy tự áp dụng hiệu ứng chuyển trang tinh tế và hoạt ảnh cho tiêu đề, nội dung, hình ảnh, biểu đồ; chọn hiệu ứng riêng phù hợp mục đích từng trang, cho nội dung xuất hiện theo trình tự dễ theo dõi, tốc độ vừa phải, đồng bộ và nhất quán. Tránh hiệu ứng gây rối, không lạm dụng chuyển động. Không thay thế nội dung bằng mô tả hiệu ứng.").slice(0, 5000);
     const response = await fetch(CANVA_API + "/generations", {
       method: "POST",
       headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
