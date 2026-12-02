@@ -162,7 +162,7 @@ export default {
     }
 
     if (url.pathname === "/api/health") {
-      return json({ ok: true, service: "AI Slide Studio", version: "1.2.0" });
+      return json({ ok: true, service: "AI Slide Studio", version: "1.3.0" });
     }
 
     if (url.pathname === "/api/generate") {
