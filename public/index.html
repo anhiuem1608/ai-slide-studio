@@ -253,17 +253,17 @@ async function loadCompanyBuilding(){
    directorData.forEach((d,index)=>{
     const zone=zones[index],color=d.color||[0x9c8cff,0xf4a261,0x61a8ff,0x4dd6c2][index];
     const officeZ=zone.z+(index<2?-3.15:3.15);
-    // A private, enclosed glass-walled office for each director, physically separated from Agent work areas.
+    // A private, enclosed solid-wall office for each director, physically separated from Agent work areas.
     const officeFloor=cube(organizationLayer,zone.x,.035,officeZ,2.65,.07,2.05,mat(0x354666,.45,.38));
-    const officeGlass=mat(color,.35,.2,true,.24),officeFrame=mat(0x8294bd,.65,.25);
+    const officeWall=mat(0x46536d,.08,.92),officeFrame=mat(0x8294bd,.35,.72);
     const wallY=.72,wallH=1.42,wallT=.07;
-    cube(organizationLayer,zone.x,wallY,officeZ-.99,2.65,wallH,wallT,officeGlass);
-    cube(organizationLayer,zone.x-1.29,wallY,officeZ,wallT,wallH,1.98,officeGlass);
-    cube(organizationLayer,zone.x+1.29,wallY,officeZ,wallT,wallH,1.98,officeGlass);
-    // Front wall has a clear doorway; its direction faces the department corridor.
+    cube(organizationLayer,zone.x,wallY,officeZ-.99,2.65,wallH,wallT,officeWall);
+    cube(organizationLayer,zone.x-1.29,wallY,officeZ,wallT,wallH,1.98,officeWall);
+    cube(organizationLayer,zone.x+1.29,wallY,officeZ,wallT,wallH,1.98,officeWall);
+    // Solid front wall keeps a clear doorway facing the department corridor.
     const frontZ=officeZ+(index<2?.99:-.99);
-    cube(organizationLayer,zone.x-.91,wallY,frontZ,.83,wallH,wallT,officeGlass);
-    cube(organizationLayer,zone.x+.91,wallY,frontZ,.83,wallH,wallT,officeGlass);
+    cube(organizationLayer,zone.x-.91,wallY,frontZ,.83,wallH,wallT,officeWall);
+    cube(organizationLayer,zone.x+.91,wallY,frontZ,.83,wallH,wallT,officeWall);
     cube(organizationLayer,zone.x,1.39,frontZ,.98,.07,wallT,officeFrame);
     for(const px of [zone.x-1.29,zone.x+1.29]){
      cube(organizationLayer,px,1.43,officeZ,.09,.09,2.05,officeFrame);
@@ -284,11 +284,11 @@ async function loadCompanyBuilding(){
      const x=zone.x+(col===0?-2.72:2.72);
      const z=(index<2?-1:1)*(5.35-row*1.82);
      cube(organizationLayer,x,.075,z,2.58,.08,1.62,mat(0x34435e,.28,.55));
-     const partition=mat(color,.3,.25,true,.19);
+     const partition=mat(0x505d75,.05,.94);
      cube(organizationLayer,x,.39,z-.79,2.58,.62,.055,partition);
      cube(organizationLayer,x-1.27,.39,z,.055,.62,1.62,partition);
      cube(organizationLayer,x+1.27,.39,z,.055,.62,1.62,partition);
-     // Split front wall leaves a doorway in the center of each department.
+     // Solid partition walls leave a clear doorway in the center of each department.
      const front=z+(index<2?.79:-.79);
      cube(organizationLayer,x-.94,.39,front,.68,.62,.055,partition);
      cube(organizationLayer,x+.94,.39,front,.68,.62,.055,partition);
@@ -312,7 +312,7 @@ async function loadCompanyBuilding(){
   const roof=cube(building,0,2.25,0,23.5,.12,18.9,mat(0x53658c,.5,.25,true,.045));
   const companySign=makeText('AI SLIDE STUDIO',0xa99aff);companySign.position.set(0,2.7,-9.2);companySign.scale.set(1.1,1.1,1);building.add(companySign);
   function focusDirector(d,room=null){
-   if(!d){camera.position.set(25,19,24);controls.target.set(0,.6,0);renderCompanyDetail('Trụ sở công ty · Một mặt bằng','Bốn giám đốc có văn phòng kính riêng ở bốn cánh công ty; các phòng ban Agent được tách thành từng phòng làm việc riêng quanh trung tâm điều phối.',directorData.flatMap(x=>x.departments||[]));}
+   if(!d){camera.position.set(25,19,24);controls.target.set(0,.6,0);renderCompanyDetail('Trụ sở công ty · Một mặt bằng','Bốn giám đốc có văn phòng tường kín riêng ở bốn cánh công ty; các phòng ban Agent được tách thành từng phòng làm việc riêng quanh hành lang trung tâm.',directorData.flatMap(x=>x.departments||[]));}
    else{
     const dep=room!==null?d.departments?.[room]:null;
     camera.position.set((zones[directorData.findIndex(x=>x.id===d.id)]?.x||0)+8,7,(zones[directorData.findIndex(x=>x.id===d.id)]?.z||0)+(directorData.findIndex(x=>x.id===d.id)<2?7:-7));
