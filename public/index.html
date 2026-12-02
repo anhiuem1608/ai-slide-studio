@@ -146,7 +146,7 @@ footer{margin-top:28px;color:#626d89;font-size:12px;text-align:center}
 </main>
 <script>
 const form=document.querySelector('#create-form'),submit=document.querySelector('#submit'),statusEl=document.querySelector('#status'),output=document.querySelector('#output'),slidesEl=document.querySelector('#slides');
-let companySceneApi=null,pendingCompanyDirectors=null;
+let companySceneApi=null,pendingCompanyDirectors=null,pendingCompanyWorkflow=null;
 const defaultCompany={
  directors:[
   {id:"gemini",name:"Gemini",title:"Giám đốc điều hành & chiến lược",color:0x9c8cff,floor:1,mission:"Điều phối toàn công ty, hoạch định mục tiêu, phân bổ nguồn lực và kiểm soát chất lượng cuối cùng.",departments:[{name:"Văn phòng điều hành",mission:"Lập kế hoạch, điều phối tiến độ và phân công nhiệm vụ.",agents:[{role:"Agent lập kế hoạch",task:"Chuyển yêu cầu thành kế hoạch công việc."},{role:"Agent điều phối",task:"Theo dõi tiến độ giữa các phòng ban."}]},{name:"Kiểm định chất lượng",mission:"Rà soát độ chính xác, tính đầy đủ và chất lượng đầu ra.",agents:[{role:"Agent kiểm định",task:"Kiểm tra nội dung và phát hiện lỗi."},{role:"Agent tổng hợp",task:"Hợp nhất kết quả từ các phòng ban."}]}]},
@@ -331,7 +331,7 @@ async function loadCompanyBuilding(){
     for(const side of [-1,1])cube(organizationLayer,zone.x+side*4.35,.215,0,.72,.025,17.1,corridorMat);
    });
    cube(organizationLayer,0,.216,0,22.1,.026,1.18,corridorMat);
-   for(const sign of [-1,1])cube(organizationLayer,0,.216,sign*7.18,22.1,.026,.72,corridorMat);
+   for(const sign of [-1,1])cube(organizationLayer,0,.216,sign*6.8,22.1,.026,.72,corridorMat);
    directorData.forEach((d,index)=>{
     const zone=zones[index],color=d.color||[0x9c8cff,0xf4a261,0x61a8ff,0x4dd6c2][index];
     const officeZ=zone.z+(index<2?-3.15:3.15);
@@ -344,6 +344,7 @@ async function loadCompanyBuilding(){
     cube(organizationLayer,zone.x+1.29,wallY,officeZ,wallT,wallH,1.98,officeWall);
     // Solid front wall keeps a clear doorway facing the department corridor.
     const frontZ=officeZ+(index<2?.99:-.99);
+    cube(organizationLayer,zone.x+2.175,.215,frontZ+(index<2?.35:-.35),4.35,.025,.58,corridorMat);
     cube(organizationLayer,zone.x-.91,wallY,frontZ,.83,wallH,wallT,officeWall);
     cube(organizationLayer,zone.x+.91,wallY,frontZ,.83,wallH,wallT,officeWall);
     cube(organizationLayer,zone.x,1.39,frontZ,.98,.07,wallT,officeFrame);
@@ -365,7 +366,7 @@ async function loadCompanyBuilding(){
      // Six separate department rooms, arranged in two columns and three rows on this floor.
      const col=room%2,row=Math.floor(room/2);
      const x=zone.x+(col===0?-2.72:2.72);
-     const z=(index<2?-1:1)*(5.35-row*1.82);
+     const z=(index<2?-1:1)*(5.4-row*2.1);
      cube(organizationLayer,x,.195,z,2.58,.045,1.62,mat(0x34435e,.28,.55));
      const partition=mat(0x505d75,.05,.94);
      cube(organizationLayer,x,.39,z-.79,2.58,.62,.055,partition);
@@ -373,6 +374,8 @@ async function loadCompanyBuilding(){
      cube(organizationLayer,x+1.27,.39,z,.055,.62,1.62,partition);
      // Solid partition walls leave a clear doorway in the center of each department.
      const front=z+(index<2?.79:-.79);
+     const roomSideX=zone.x+(col===0?-4.35:4.35);
+     cube(organizationLayer,(x+roomSideX)/2,.215,front+(index<2?.24:-.24),Math.abs(roomSideX-x),.025,.42,corridorMat);
      cube(organizationLayer,x-.94,.39,front,.68,.62,.055,partition);
      cube(organizationLayer,x+.94,.39,front,.68,.62,.055,partition);
      cube(organizationLayer,x,.73,front,.58,.055,.055,officeFrame);
@@ -409,14 +412,14 @@ async function loadCompanyBuilding(){
    const sideX=dep.zoneX+(dep.column===0?-4.35:4.35),p=[];
    addPoint(p,dep.roomX,actor.person.position.z);
    addPoint(p,x,front-sign*.48);
-   addPoint(p,x,front+sign*.52);
-   addPoint(p,sideX,front+sign*.52);
+   addPoint(p,x,front+sign*.24);
+   addPoint(p,sideX,front+sign*.24);
    return {points:p,sideX};
   }
   function routeToCollaborator(source,target){
    const a=roomExitRoute(source),b=target.department,sign=b.frontSign,sideX=b.zoneX+(b.column===0?-4.35:4.35),p=a.points.slice();
    addPoint(p,a.sideX,0);addPoint(p,sideX,0);
-   addPoint(p,sideX,b.frontZ+sign*.52);addPoint(p,b.roomX,b.frontZ+sign*.52);
+   addPoint(p,sideX,b.frontZ+sign*.24);addPoint(p,b.roomX,b.frontZ+sign*.24);
    addPoint(p,b.roomX,b.frontZ-sign*.48);addPoint(p,b.roomX,target.person.position.z);
    const side=Math.sign(target.person.position.x-b.roomX)||1;
    addPoint(p,target.person.position.x-side*.43,target.person.position.z);
@@ -424,7 +427,7 @@ async function loadCompanyBuilding(){
   }
   function routeToDirector(actor,directorActor){
    const a=roomExitRoute(actor),office=directorActor.department,sign=office.officeSign,front=office.officeFrontZ,zoneX=office.zoneX,p=a.points.slice();
-   addPoint(p,a.sideX,front+sign*.52);addPoint(p,zoneX,front+sign*.52);
+   addPoint(p,a.sideX,front+sign*.35);addPoint(p,zoneX,front+sign*.35);
    addPoint(p,zoneX,front-sign*.48);addPoint(p,zoneX+.94,front-sign*.48);
    addPoint(p,zoneX+.94,directorActor.person.position.z);addPoint(p,directorActor.person.position.x,directorActor.person.position.z);
    return p;
@@ -433,9 +436,9 @@ async function loadCompanyBuilding(){
    const a=source.department,b=target.department,as=a.officeSign,bs=b.officeSign,ax=a.zoneX,bx=b.zoneX;
    const sideA=ax+4.35,sideB=bx+4.35,p=[];
    addPoint(p,ax+.94,source.person.position.z);addPoint(p,ax+.94,a.officeFrontZ-as*.48);
-   addPoint(p,ax,a.officeFrontZ-as*.48);addPoint(p,ax,a.officeFrontZ+as*.52);
-   addPoint(p,sideA,a.officeFrontZ+as*.52);addPoint(p,sideA,0);addPoint(p,sideB,0);
-   addPoint(p,sideB,b.officeFrontZ+bs*.52);addPoint(p,bx,b.officeFrontZ+bs*.52);
+   addPoint(p,ax,a.officeFrontZ-as*.48);addPoint(p,ax,a.officeFrontZ+as*.35);
+   addPoint(p,sideA,a.officeFrontZ+as*.35);addPoint(p,sideA,0);addPoint(p,sideB,0);
+   addPoint(p,sideB,b.officeFrontZ+bs*.35);addPoint(p,bx,b.officeFrontZ+bs*.35);
    addPoint(p,bx,b.officeFrontZ-bs*.48);addPoint(p,bx+.94,b.officeFrontZ-bs*.48);
    addPoint(p,bx+.94,target.person.position.z);addPoint(p,target.person.position.x,target.person.position.z);
    return p;
@@ -456,7 +459,7 @@ async function loadCompanyBuilding(){
    renderCompanyDetail('Các phòng ban đang nhận nhiệm vụ',assignments.map(a=>a.directorName+' · '+a.departmentName+' · '+a.agentRole+': '+a.task).join(' | '));
    // Each assigned Agent walks to its named collaborator (if Gemini requested one), returns through the same corridor, then reports to its own director.
    for(const item of agents){
-    const collaboratorId=(item.assignment.collaboratesWith||[]).find(id=>agents.some(other=>other.assignment.directorId===id));
+    const collaboratorId=(item.assignment.collaboratesWith||[]).find(id=>id!==item.assignment.directorId&&agents.some(other=>other.assignment.directorId===id));
     if(collaboratorId){
      const collaborator=agents.find(other=>other.assignment.directorId===collaboratorId);
      const route=routeToCollaborator(item.actor,collaborator.actor);
@@ -519,7 +522,7 @@ async function loadCompanyBuilding(){
     controls.update();renderer.render(scene,camera);
    }animate();
   const observer=new ResizeObserver(()=>{const nw=Math.max(stage.clientWidth,320),nh=stage.clientHeight||520;camera.aspect=nw/nh;camera.updateProjectionMatrix();renderer.setSize(nw,nh);});observer.observe(stage);
-  companySceneApi={focusFloor:focusDirector,scene,renderer,camera,controls,runWorkflow:runCompanyWorkflow,setDirectors:(list)=>{directorData=list.map(d=>({...defaultCompany.directors.find(x=>x.id===d.id),...d}));buildOrganizationFurniture();}};if(pendingCompanyDirectors)companySceneApi.setDirectors(pendingCompanyDirectors);
+  companySceneApi={focusFloor:focusDirector,scene,renderer,camera,controls,runWorkflow:runCompanyWorkflow,setDirectors:(list)=>{directorData=list.map(d=>({...defaultCompany.directors.find(x=>x.id===d.id),...d}));buildOrganizationFurniture();if(pendingCompanyWorkflow?.length)runCompanyWorkflow(pendingCompanyWorkflow);}};if(pendingCompanyDirectors)companySceneApi.setDirectors(pendingCompanyDirectors);if(pendingCompanyWorkflow?.length)runCompanyWorkflow(pendingCompanyWorkflow);
   renderCompanyDetail('Trụ sở công ty · Một mặt bằng','Kéo để xoay toàn bộ công ty, chụm hai ngón tay để thu phóng. Chọn một trong bốn khu giám đốc để xem các phòng ban và Agent.');
  }catch(error){stage.innerHTML='<div class="ai-fallback">Không tải được mô hình trụ sở 3D. Sơ đồ tổ chức vẫn có thể xem bên dưới.</div>';console.warn('3D company building unavailable',error);}
 }
@@ -562,7 +565,7 @@ refreshProviders();
 let latest=null,pendingCanvaJobId=sessionStorage.getItem('ass_pending_canva_job');
 form.addEventListener('submit',async e=>{e.preventDefault();const request=document.querySelector('#request').value.trim();if(!request)return;
 submit.disabled=true;statusEl.textContent='CEO Gemini đang điều phối Groq, Cloudflare Workers AI và OpenRouter...';output.style.display='none';
-try{const res=await fetch('/api/team/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({mode:'team',request,subject:document.querySelector('#subject').value.trim(),level:document.querySelector('#level').value,grade:document.querySelector('#grade').value.trim()})});const data=await res.json();if(!res.ok)throw new Error(data.error||'Không thể tạo nội dung lúc này.');latest=data;render(data);statusEl.textContent='Đội 4 AI mới đã phối hợp hoàn thành nội dung slide.';output.style.display='block';output.scrollIntoView({behavior:'smooth',block:'start'});}catch(err){statusEl.textContent=err.message;}finally{submit.disabled=false;}});
+try{const res=await fetch('/api/team/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({mode:'team',request,subject:document.querySelector('#subject').value.trim(),level:document.querySelector('#level').value,grade:document.querySelector('#grade').value.trim()})});const data=await res.json();if(!res.ok)throw new Error(data.error||'Không thể tạo nội dung lúc này.');latest=data;render(data);pendingCompanyWorkflow=data.workAssignments||[];companySceneApi?.runWorkflow(pendingCompanyWorkflow);statusEl.textContent='Đội AI đã hoàn thành nội dung; mô hình 3D đang mô phỏng quá trình báo cáo và duyệt việc.';output.style.display='block';output.scrollIntoView({behavior:'smooth',block:'start'});}catch(err){statusEl.textContent=err.message;}finally{submit.disabled=false;}});
 function render(data){document.querySelector('#deck-title').textContent=data.title||'Bộ slide của bạn';slidesEl.innerHTML='';(data.slides||[]).forEach((s,i)=>{const card=document.createElement('article');card.className='slide';const small=document.createElement('small');small.textContent='SLIDE '+(i+1);const h=document.createElement('h3');h.textContent=s.title||'';const p=document.createElement('p');p.textContent=s.purpose||'';const ul=document.createElement('ul');(s.bullets||[]).forEach(b=>{const li=document.createElement('li');li.textContent=b;ul.append(li)});card.append(small,h,p,ul);if(s.visual_suggestion){const v=document.createElement('p');v.textContent='Gợi ý hình ảnh: '+s.visual_suggestion;card.append(v)}slidesEl.append(card);});}
 document.querySelector('#copy').addEventListener('click',async()=>{if(!latest)return;const text=[latest.title,...(latest.slides||[]).map((s,i)=>'SLIDE '+(i+1)+': '+s.title+'\n'+(s.purpose||'')+'\n'+(s.bullets||[]).map(x=>'• '+x).join('\n')+'\nGợi ý hình ảnh: '+(s.visual_suggestion||''))].join('\n\n');await navigator.clipboard.writeText(text);statusEl.textContent='Đã sao chép nội dung.';});
 const canvaButton=document.querySelector('#canva'),connectButton=document.querySelector('#canva-connect');
