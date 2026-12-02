@@ -167,6 +167,10 @@ async function generateTeamDeck({ requestText, subject, level, grade, env }) {
     callGroq(agentPrompt("Groq – nghiên cứu nội dung", "Hệ thống hóa kiến thức cốt lõi, khái niệm, ví dụ, dữ kiện và các hiểu lầm phổ biến; chỉ nêu điều có cơ sở.", brief, direction + "\nNHÂN SỰ ĐƯỢC GIAO QUYỀN TRONG KHỐI:\n" + workforce("groq")), env),
     callCloudflare(agentPrompt("Cloudflare Workers AI – biên tập sư phạm", "Kiểm tra độ phù hợp với cấp học, trình tự giảng dạy, độ dễ hiểu; đề xuất câu hỏi đánh giá và hoạt động thực hành.", brief, direction + "\nNHÂN SỰ ĐƯỢC GIAO QUYỀN TRONG KHỐI:\n" + workforce("cloudflare")), env),
     callOpenRouter(agentPrompt("OpenRouter – sáng tạo và phản biện", "Đề xuất mở bài hấp dẫn, hoạt động tương tác, ẩn dụ trực quan, bố cục/hình ảnh Canva; phát hiện phần nhàm chán hoặc khó hiểu.", brief, direction + "\nNHÂN SỰ ĐƯỢC GIAO QUYỀN TRONG KHỐI:\n" + workforce("openrouter")), env)
+      .catch((error) => {
+        console.error("OpenRouter specialist unavailable; continuing without its contribution:", error?.message || "unknown error");
+        return "OpenRouter tạm thời không trả nội dung. Hãy tự đề xuất ý tưởng sáng tạo, bố cục trực quan và hoạt động tương tác dựa trên yêu cầu; không phụ thuộc vào phản hồi của OpenRouter.";
+      })
   ]);
   const groqWork = tasks[0];
   const pedagogyWork = tasks[1];
