@@ -48,7 +48,7 @@ export default {
     if (canvaResponse) return canvaResponse;
 
     if (url.pathname === "/api/health") {
-      return json({ ok: true, service: "AI Slide Studio", version: "1.1.0" });
+      return json({ ok: true, service: "AI Slide Studio", version: "1.2.0" });
     }
 
     if (url.pathname === "/api/generate") {
