@@ -107,14 +107,26 @@ https://ai-slide-studio.h9w2p65myd.workers.dev/api/canva/callback
 
 Canva design generation remains dependent on Canva account capability and API availability. The integration has not been verified end to end with a real Canva account. Never put the Canva client secret in the browser, GitHub, or chat.
 
+## 3D AI company headquarters
+
+- One continuous floor; no multi-storey building.
+- Four directors each have a separate glass-walled private office with a desk and an employee model.
+- Each director's approved departments are rendered as separate rooms with up to four seated Agent employees and workstations per room.
+- The headquarters includes a shared central coordination hub, room labels, clickable employee/department details, orbit rotation, zoom, top view, and subtle idle animations.
+- Gemini remains the final approver of department and Agent proposals.
+- The visual employee models represent approved roles. Task execution is coordinated by the corresponding director/provider calls; they are not separate persistent processes or separate API accounts.
+
 ## Current implementation status
 
-- [x] Replaced legacy ChatGPT/Claude/Grok team orchestration in source with Gemini/Groq/Cloudflare Workers AI/OpenRouter.
-- [x] Added Cloudflare Workers AI binding to `wrangler.jsonc`.
-- [x] Updated website team labels and provider status checks.
-- [ ] Add `GROQ_API_KEY` and `OPENROUTER_API_KEY` as Cloudflare Worker secrets.
-- [ ] Deploy the latest code to the existing Cloudflare Worker.
-- [ ] Run live API tests for all four providers and the full team workflow.
-- [ ] Verify Canva authorization and generation end to end.
+- [x] Four-provider team architecture and Gemini CEO synthesis.
+- [x] Cloudflare Workers AI binding and provider readiness endpoint.
+- [x] Automatic company organization on first page load, with Gemini approval and KV persistence.
+- [x] Single-floor 3D headquarters with separate private director offices and Agent department rooms.
+- [x] Human-shaped employee models, workstations, click-to-inspect details, camera controls, and idle motion.
+- [x] Canva OAuth, encrypted token storage, token refresh, capability check, and design-generation job endpoints implemented in source.
+- [x] GitHub main branch connected to Cloudflare Workers Builds; latest changes deploy through the configured build trigger.
+- [ ] Run live end-to-end generation tests for all four AI providers and the full team workflow.
+- [ ] Connect a Canva Developer app by configuring `CANVA_CLIENT_ID` and `CANVA_CLIENT_SECRET` as Cloudflare Worker secrets.
+- [ ] Verify Canva OAuth and design generation with an eligible Canva account.
 
-The GitHub source update does not automatically deploy the Cloudflare Worker.
+The Canva integration requires the owner to create/authorize a Canva Developer app. Canva's Design Generation API also depends on account capability and may not be available to every account. Free model tiers have quotas and rate limits; this project does not promise unlimited free inference.
