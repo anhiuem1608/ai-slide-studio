@@ -66,6 +66,40 @@ footer{margin-top:28px;color:#626d89;font-size:12px;text-align:center}
 .ai-fallback{display:flex;align-items:center;justify-content:center;height:100%;color:#aeb8d5;font-size:13px;text-align:center;padding:20px}
 #provider-hint{color:#a8b4d2!important}
 .status a{color:#b8aaff}
+
+.company-showcase{padding:20px}
+.company-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0 8px}
+.company-controls{display:flex;gap:8px;flex-wrap:wrap}
+.company-control{padding:8px 12px;font-size:12px;min-height:36px}
+.company-hint,.company-footnote{font-size:11px;color:#8e9ab9;line-height:1.5}
+.company-stage-wrap{position:relative;border:1px solid #343d5d;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#1b2850 0%,#10182b 55%,#0b1120 100%)}
+.company-stage{height:520px;margin:0;touch-action:none;cursor:grab}
+.company-stage:active{cursor:grabbing}
+.company-stage canvas{display:block;width:100%;height:100%}
+.company-floor-nav{position:absolute;left:12px;top:12px;display:flex;gap:7px;flex-wrap:wrap;max-width:calc(100% - 24px);pointer-events:none}
+.floor-chip{pointer-events:auto;background:#111a2ddd;border:1px solid #455071;color:#cbd4f2;padding:8px 11px;font-size:11px;border-radius:999px;box-shadow:none}
+.floor-chip.active{background:#6c5ce7;border-color:#a99bff;color:white}
+.company-detail{margin-top:12px;padding:15px 17px;border:1px solid #343d59;border-radius:15px;background:linear-gradient(135deg,#171e32,#111827);min-height:92px}
+.company-detail .detail-kicker{font-size:10px;font-weight:850;letter-spacing:.14em;color:#a99aff}
+.company-detail h3{margin:5px 0 4px;font-size:16px;color:#f5f3ff}
+.company-detail p{margin:0;color:#a8b3d0;font-size:12px;line-height:1.6}
+.company-detail .agent-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.agent-item{border:1px solid #343d59;border-radius:10px;padding:9px;background:#0b1220}
+.agent-item b{display:block;font-size:12px;color:#e8eaff}
+.agent-item span{display:block;font-size:11px;color:#929fbe;margin-top:3px;line-height:1.45}
+.company-directors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.director-card{display:flex;align-items:center;gap:8px;padding:11px 9px;border:1px solid #343d59;border-radius:12px;background:#ffffff06;min-width:0}
+.director-card i{width:9px;height:9px;flex:none;border-radius:50%;box-shadow:0 0 12px currentColor}
+.director-card b,.director-card span{display:block}
+.director-card b{font-size:12px;color:#f1efff}
+.director-card span{font-size:10px;color:#9ba7c6;line-height:1.4;margin-top:3px}
+.company-org-actions{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:14px;padding:15px;border-radius:14px;background:linear-gradient(120deg,#27204c,#18233c);border:1px solid #514879}
+.company-org-actions b{font-size:13px;color:#f4f1ff}
+.company-org-actions p{font-size:11px;line-height:1.5;color:#aeb4d3;margin:4px 0 0}
+.company-org-actions button{white-space:nowrap;padding:11px 15px}
+.company-footnote{margin:10px 2px 0}
+@media(max-width:680px){.company-stage{height:390px}.company-directors{grid-template-columns:repeat(2,minmax(0,1fr))}.company-org-actions{align-items:flex-start;flex-direction:column}.company-org-actions button{width:100%}.company-detail .agent-list{grid-template-columns:1fr}.company-floor-nav{gap:5px}.floor-chip{padding:7px 9px;font-size:10px}}
+
 @media(max-width:680px){
  .shell{padding:22px 14px 48px}
  .grid{grid-template-columns:1fr}
@@ -79,15 +113,22 @@ footer{margin-top:28px;color:#626d89;font-size:12px;text-align:center}
 <body><main class="shell">
 <header><div class="logo">S</div><div><div class="brand">AI Slide Studio</div><div class="sub">Trợ lý thiết kế bài giảng bằng AI</div></div></header>
 <section class="hero"><div class="eyebrow">Từ ý tưởng đến bài giảng</div><h1>Tạo bộ slide học tập<br>trong vài phút.</h1><p>Mô tả điều bạn cần. AI sẽ xây dựng dàn ý slide rõ ràng, phù hợp với người học và sẵn sàng đưa vào Canva.</p></section>
-<section class="ai-showcase" aria-label="Mô hình 3D đội ngũ AI">
- <div class="ai-showcase-head"><div><h2>Đội ngũ AI Studio</h2><p>Bốn cộng sự AI cùng phối hợp tạo nên bài giảng của bạn.</p></div><span class="ai-model-tag">MÔ HÌNH 3D TƯƠNG TÁC</span></div>
- <div class="ai-stage" id="ai-stage"><div class="ai-fallback">Đang tải mô hình 3D của đội ngũ AI…</div></div>
- <div class="ai-legend">
-  <div class="ai-legend-item"><b><i class="ai-dot" style="background:#8b82ff"></i>Gemini</b><span>CEO · Điều phối</span></div>
-  <div class="ai-legend-item"><b><i class="ai-dot" style="background:#f4a261"></i>Groq</b><span>Nghiên cứu</span></div>
-  <div class="ai-legend-item"><b><i class="ai-dot" style="background:#f5a623"></i>Cloudflare AI</b><span>Sư phạm</span></div>
-  <div class="ai-legend-item"><b><i class="ai-dot" style="background:#4dd6c2"></i>OpenRouter</b><span>Sáng tạo</span></div>
+<section class="ai-showcase company-showcase" aria-label="Trụ sở công ty AI 3D">
+ <div class="ai-showcase-head"><div><h2>Trụ sở AI Slide Studio</h2><p>Khám phá công ty 3D: xoay, kéo, phóng to và chọn từng tầng/phòng ban.</p></div><span class="ai-model-tag">3D COMPANY EXPLORER</span></div>
+ <div class="company-toolbar">
+  <div class="company-controls"><button class="secondary company-control" id="view-home" type="button">Toàn cảnh</button><button class="secondary company-control" id="view-top" type="button">Nhìn từ trên</button><button class="secondary company-control" id="view-reset" type="button">Đặt lại góc nhìn</button></div>
+  <div class="company-hint">Kéo để xoay · Cuộn/chụm để thu phóng · Chạm vào phòng ban để xem</div>
  </div>
+ <div class="company-stage-wrap"><div class="ai-stage company-stage" id="ai-stage"><div class="ai-fallback">Đang dựng trụ sở công ty 3D…</div></div><div class="company-floor-nav" id="company-floor-nav"><button class="floor-chip active" data-floor="all" type="button">Toàn công ty</button><button class="floor-chip" data-floor="4" type="button">Tầng 4 · Điều hành</button><button class="floor-chip" data-floor="3" type="button">Tầng 3 · Nghiên cứu</button><button class="floor-chip" data-floor="2" type="button">Tầng 2 · Sư phạm</button><button class="floor-chip" data-floor="1" type="button">Tầng 1 · Sáng tạo</button></div></div>
+ <div class="company-detail" id="company-detail"><div><span class="detail-kicker">SƠ ĐỒ TỔ CHỨC</span><h3>Chọn một tầng hoặc phòng ban</h3><p>4 giám đốc AI sẽ tự đề xuất các phòng ban và đội Agent trực thuộc.</p></div></div>
+ <div class="company-directors">
+  <div class="director-card"><i style="background:#9c8cff"></i><div><b>Gemini</b><span>Giám đốc điều hành & chiến lược</span></div></div>
+  <div class="director-card"><i style="background:#f4a261"></i><div><b>Groq</b><span>Giám đốc nghiên cứu & tri thức</span></div></div>
+  <div class="director-card"><i style="background:#61a8ff"></i><div><b>Cloudflare AI</b><span>Giám đốc học thuật & sư phạm</span></div></div>
+  <div class="director-card"><i style="background:#4dd6c2"></i><div><b>OpenRouter</b><span>Giám đốc sáng tạo & thiết kế</span></div></div>
+ </div>
+ <div class="company-org-actions"><div><b>Trao quyền tổ chức cho 4 giám đốc</b><p>Mỗi giám đốc sẽ tự chia khối của mình thành phòng ban và tạo danh sách Agent chuyên trách.</p></div><button id="organize-company" type="button">⚡ Tự tổ chức công ty</button></div>
+ <p class="company-footnote">Agent là các vai trò AI chuyên môn được giám đốc phân công và thực thi bằng model tương ứng; hệ thống không tạo tài khoản hay API key riêng cho từng Agent.</p>
 </section>
 <section class="panel"><form id="create-form">
 <div class="field"><label for="request">Yêu cầu tạo slide <span class="required">*</span></label><textarea id="request" required maxlength="4000" placeholder="Ví dụ: Tạo bài giảng sinh động về vòng tuần hoàn của nước, có ví dụ thực tế và câu hỏi tương tác cuối bài..."></textarea><div class="hint">Đây là thông tin bắt buộc. Càng mô tả rõ, kết quả càng sát nhu cầu.</div></div>
@@ -104,50 +145,111 @@ footer{margin-top:28px;color:#626d89;font-size:12px;text-align:center}
 </main>
 <script>
 const form=document.querySelector('#create-form'),submit=document.querySelector('#submit'),statusEl=document.querySelector('#status'),output=document.querySelector('#output'),slidesEl=document.querySelector('#slides');
-async function loadAIMascots(){
+let companySceneApi=null;
+const defaultCompany={
+ directors:[
+  {id:"gemini",name:"Gemini",title:"Giám đốc điều hành & chiến lược",color:0x9c8cff,floor:4,mission:"Điều phối toàn công ty, hoạch định mục tiêu, phân bổ nguồn lực và kiểm soát chất lượng cuối cùng.",departments:[{name:"Văn phòng điều hành",mission:"Lập kế hoạch, điều phối tiến độ và phân công nhiệm vụ.",agents:[{role:"Agent lập kế hoạch",task:"Chuyển yêu cầu thành kế hoạch công việc."},{role:"Agent điều phối",task:"Theo dõi tiến độ giữa các phòng ban."}]},{name:"Kiểm định chất lượng",mission:"Rà soát độ chính xác, tính đầy đủ và chất lượng đầu ra.",agents:[{role:"Agent kiểm định",task:"Kiểm tra nội dung và phát hiện lỗi."},{role:"Agent tổng hợp",task:"Hợp nhất kết quả từ các phòng ban."}]}]},
+  {id:"groq",name:"Groq",title:"Giám đốc nghiên cứu & tri thức",color:0xf4a261,floor:3,mission:"Tổ chức nghiên cứu kiến thức, dữ kiện, ví dụ và nguồn tham khảo.",departments:[{name:"Nghiên cứu học thuật",mission:"Tìm và hệ thống hóa kiến thức cốt lõi.",agents:[{role:"Agent chuyên gia môn học",task:"Phân tích nội dung chuyên môn."},{role:"Agent kiểm chứng",task:"Rà soát dữ kiện và thuật ngữ."}]},{name:"Thư viện học liệu",mission:"Xây dựng ví dụ, tình huống và tư liệu minh họa.",agents:[{role:"Agent ví dụ thực tế",task:"Đề xuất ví dụ gần gũi."},{role:"Agent học liệu",task:"Tổ chức tư liệu theo chủ đề."}]}]},
+  {id:"cloudflare",name:"Cloudflare AI",title:"Giám đốc học thuật & sư phạm",color:0x61a8ff,floor:2,mission:"Đảm bảo bài giảng đúng trình độ, có cấu trúc học tập và đánh giá phù hợp.",departments:[{name:"Thiết kế sư phạm",mission:"Thiết kế lộ trình dạy và học.",agents:[{role:"Agent thiết kế bài học",task:"Sắp xếp mục tiêu và tiến trình."},{role:"Agent phân hóa",task:"Điều chỉnh theo cấp học và lớp."}]},{name:"Đánh giá & tương tác",mission:"Thiết kế hoạt động, câu hỏi và đánh giá.",agents:[{role:"Agent câu hỏi",task:"Tạo câu hỏi kiểm tra hiểu bài."},{role:"Agent hoạt động",task:"Tạo trò chơi và bài tập tương tác."}]}]},
+  {id:"openrouter",name:"OpenRouter",title:"Giám đốc sáng tạo & thiết kế",color:0x4dd6c2,floor:1,mission:"Phát triển ý tưởng sáng tạo, hình ảnh, bố cục và trải nghiệm trình bày.",departments:[{name:"Thiết kế hình ảnh",mission:"Định hướng phong cách và bố cục slide.",agents:[{role:"Agent art direction",task:"Đề xuất phong cách hình ảnh."},{role:"Agent bố cục",task:"Thiết kế bố cục từng slide."}]},{name:"Trải nghiệm tương tác",mission:"Làm bài học sinh động và dễ ghi nhớ.",agents:[{role:"Agent kể chuyện",task:"Tạo mở bài và mạch kể hấp dẫn."},{role:"Agent tương tác",task:"Đề xuất hoạt động và trò chơi."}]}]}
+ ]
+};
+function renderCompanyDetail(title,description,departments=[]){
+ const box=document.querySelector('#company-detail');
+ box.innerHTML='';
+ const kicker=document.createElement('span');kicker.className='detail-kicker';kicker.textContent='CƠ CẤU TỔ CHỨC';
+ const h=document.createElement('h3');h.textContent=title;
+ const p=document.createElement('p');p.textContent=description;
+ box.append(kicker,h,p);
+ if(departments.length){const list=document.createElement('div');list.className='agent-list';departments.forEach(dep=>{const card=document.createElement('div');card.className='agent-item';const name=document.createElement('b');name.textContent=dep.name;const mission=document.createElement('span');mission.textContent=dep.mission||'';card.append(name,mission);(dep.agents||[]).forEach(agent=>{const a=document.createElement('span');a.textContent='• '+agent.role+' — '+agent.task;card.append(a)});list.append(card)});box.append(list);}
+}
+async function loadCompanyBuilding(){
  const stage=document.querySelector('#ai-stage');
  try{
   const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js');
+  const {OrbitControls}=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/controls/OrbitControls.js');
   stage.innerHTML='';
-  const width=Math.max(stage.clientWidth,320),height=stage.clientHeight||220;
+  const w=Math.max(stage.clientWidth,320),h=stage.clientHeight||520;
   const scene=new THREE.Scene();
-  const camera=new THREE.PerspectiveCamera(34,width/height,.1,100);camera.position.set(0,1.15,8.8);camera.lookAt(0,.1,0);
-  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(width,height);renderer.outputColorSpace=THREE.SRGBColorSpace;stage.append(renderer.domElement);
-  scene.add(new THREE.HemisphereLight(0xdde8ff,0x28304c,2.1));
-  const key=new THREE.DirectionalLight(0xffffff,2.8);key.position.set(-3,5,6);scene.add(key);
-  const rim=new THREE.PointLight(0x827cff,18,18);rim.position.set(2,2,4);scene.add(rim);
-  const floor=new THREE.Mesh(new THREE.CircleGeometry(4.8,64),new THREE.MeshBasicMaterial({color:0x263453,transparent:true,opacity:.38}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.18;scene.add(floor);
-  const colors=[0x8b82ff,0xf4a261,0xf5a623,0x4dd6c2];
-  const groups=[];
-  function mat(color,metalness=.25,roughness=.35){return new THREE.MeshStandardMaterial({color,metalness,roughness});}
-  function sphere(parent,color,pos,scale){const m=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),mat(color));m.position.set(...pos);m.scale.set(...scale);parent.add(m);return m;}
-  function makeBot(index){
-   const group=new THREE.Group();group.position.x=(index-1.5)*2.05;group.scale.setScalar(.78);scene.add(group);groups.push(group);
-   const accent=colors[index],dark=0x202b45,white=0xf4f7ff;
-   const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.55,6,12),mat(index===0?0x4d4b91:dark,.45));body.position.y=-.48;group.add(body);
-   const chest=new THREE.Mesh(new THREE.BoxGeometry(.48,.3,.12),mat(accent,.35));chest.position.set(0,-.43,.43);group.add(chest);
-   const head=new THREE.Mesh(index===2?new THREE.SphereGeometry(.58,28,22):new THREE.BoxGeometry(1.05,.86,.78),mat(index===1?0x303b56:0x35415f,.42,.28));head.position.y=.48;head.scale.set(index===1?1.05:1,1,1);group.add(head);
-   sphere(group,white,[-.22,.52,.405],[.105,.13,.07]);sphere(group,white,[.22,.52,.405],[.105,.13,.07]);
-   sphere(group,accent,[-.22,.52,.47],[.045,.065,.035]);sphere(group,accent,[.22,.52,.47],[.045,.065,.035]);
-   const mouth=new THREE.Mesh(new THREE.BoxGeometry(.22,.035,.035),mat(white));mouth.position.set(0,.25,.42);group.add(mouth);
-   const antenna=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.28,10),mat(accent));antenna.position.set(0,1.08,0);group.add(antenna);
-   sphere(group,accent,[0,1.24,0],[.11,.11,.11]);
-   for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.16,16,12),mat(accent));ear.position.set(side*.58,.48,0);ear.scale.set(.5,1,1);group.add(ear);}
-   const ring=new THREE.Mesh(new THREE.TorusGeometry(.76,.018,8,48),new THREE.MeshBasicMaterial({color:accent,transparent:true,opacity:.8}));ring.rotation.x=Math.PI/2;ring.position.y=-1.08;group.add(ring);
-   if(index===0){const star=new THREE.Mesh(new THREE.OctahedronGeometry(.2),mat(0xb9b2ff, .5));star.position.set(.62,1.1,.15);group.add(star);}
-   if(index===1){const bolt=new THREE.Mesh(new THREE.ConeGeometry(.16,.42,5),mat(0xffc17e));bolt.rotation.z=.4;bolt.position.set(.64,.98,.1);group.add(bolt);}
-   if(index===2){sphere(group,0xffc44d,[.63,1.02,.12],[.18,.18,.18]);sphere(group,0xffe3a1,[.75,1.02,.12],[.12,.12,.12]);}
-   if(index===3){for(let n=0;n<3;n++){sphere(group,0x8ff1df,[.62+n*.12,1.08-n*.16,.1],[.09,.09,.09]);}}
-   return group;
+  const camera=new THREE.PerspectiveCamera(38,w/h,.1,100);camera.position.set(12,9,14);
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));renderer.setSize(w,h);renderer.outputColorSpace=THREE.SRGBColorSpace;stage.append(renderer.domElement);
+  const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.06;controls.minDistance=7;controls.maxDistance=27;controls.maxPolarAngle=Math.PI*.49;controls.target.set(0,4.1,0);
+  scene.add(new THREE.HemisphereLight(0xdde8ff,0x18243d,2.2));
+  const key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(-7,13,9);scene.add(key);
+  const rim=new THREE.PointLight(0x7868ff,36,30);rim.position.set(5,8,5);scene.add(rim);
+  const ground=new THREE.Mesh(new THREE.CircleGeometry(12,80),new THREE.MeshStandardMaterial({color:0x111a2d,roughness:.85,metalness:.2}));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
+  const grid=new THREE.GridHelper(22,22,0x38466d,0x26334f);grid.position.y=-.1;scene.add(grid);
+  const building=new THREE.Group();scene.add(building);
+  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),pickables=[],floorGroups={};
+  const directorData=defaultCompany.directors;
+  const mat=(color,metalness=.35,roughness=.35,transparent=false,opacity=1)=>new THREE.MeshStandardMaterial({color,metalness,roughness,transparent,opacity,side:THREE.DoubleSide});
+  function cube(parent,x,y,z,sx,sy,sz,material){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);parent.add(m);return m;}
+  const dark=mat(0x17223a,.55,.3),glass=mat(0x7e9bd0,.35,.18,true,.13),edge=mat(0x53658c,.7,.24),floorMat=mat(0x283754,.55,.3);
+  // Four-story glass headquarters with open front so each floor and room remains visible.
+  cube(building,0,0,0,9.3,.35,7.2,mat(0x283653,.55,.35));
+  for(let f=1;f<=4;f++){
+   const y=f*2.45;
+   const floorGroup=new THREE.Group();floorGroup.position.y=y;building.add(floorGroup);floorGroups[f]=floorGroup;
+   cube(floorGroup,0,0,0,9.0,.18,6.9,floorMat);
+   cube(floorGroup,0,1.13,-3.38,9,.08,.12,edge);
+   cube(floorGroup,-4.42,1.13,0,.12,.08,6.8,edge);cube(floorGroup,4.42,1.13,0,.12,.08,6.8,edge);
+   cube(floorGroup,-4.48,.58,0,.08,1.16,6.7,glass);cube(floorGroup,4.48,.58,0,.08,1.16,6.7,glass);
+   cube(floorGroup,0,.58,-3.43,8.9,1.16,.08,glass);
+   // interior partitions form three distinct offices, with the front kept open for inspection
+   cube(floorGroup,-1.55,.58,-.55,.07,1.16,5.55,edge);
+   cube(floorGroup,1.45,.58,-.55,.07,1.16,5.55,edge);
+   cube(floorGroup,-3,.58,1.2,2.9,.07,.07,edge);
+   cube(floorGroup,2.9,.58,1.2,2.8,.07,.07,edge);
+   const d=directorData[f-1],color=d.color;
+   // illuminated executive suite / director marker
+   const halo=new THREE.Mesh(new THREE.TorusGeometry(.58,.045,10,48),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95}));halo.rotation.x=Math.PI/2;halo.position.set(0,.18,2.45);floorGroup.add(halo);
+   const plinth=new THREE.Mesh(new THREE.CylinderGeometry(.42,.5,.28,32),mat(color,.55,.28));plinth.position.set(0,.3,2.45);floorGroup.add(plinth);
+   const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.34,1),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.45,metalness:.5,roughness:.2}));orb.position.set(0,.85,2.45);floorGroup.add(orb);
+   const office=cube(floorGroup,0,.62,2.45,1.2,.035,.82,mat(color,.4,.25,true,.28));office.userData={floor:f,kind:'director',director:d};pickables.push(office);
+   // desks and screens inside departments, not humanoid mascots
+   for(let room=0;room<3;room++){
+    const x=[-3,0,3][room],z=-1.15;
+    cube(floorGroup,x,.28,z,1.2,.12,.72,mat(0x354666,.6,.32));
+    cube(floorGroup,x,.78,z-.2,.62,.48,.07,mat(0x26324d,.55,.28));
+    cube(floorGroup,x,.79,z-.15,.48,.31,.018,mat(room===0?0x7e74ff:room===1?0x55c8c0:0x68aaff,.35,.2,true,.72));
+    const hit=cube(floorGroup,x,.18,z,1.35,.08,.95,mat(color,.2,.4,true,.08));hit.userData={floor:f,kind:'department',director:d,room};pickables.push(hit);
+   }
+   const labelCanvas=document.createElement('canvas');labelCanvas.width=512;labelCanvas.height=128;const ctx=labelCanvas.getContext('2d');ctx.fillStyle='#10182b';ctx.fillRect(0,0,512,128);ctx.fillStyle='#ffffff';ctx.font='bold 34px system-ui';ctx.fillText('TẦNG '+f+' · '+d.name.toUpperCase(),20,53);ctx.fillStyle='#aeb9d8';ctx.font='24px system-ui';ctx.fillText(d.title,20,91);const tex=new THREE.CanvasTexture(labelCanvas);const sign=new THREE.Mesh(new THREE.PlaneGeometry(3.5,.88),new THREE.MeshBasicMaterial({map:tex,transparent:true}));sign.position.set(0,1.72,3.42);floorGroup.add(sign);
   }
-  for(let i=0;i<4;i++)makeBot(i);
-  let frame=0,raf=0;
-  function animate(){raf=requestAnimationFrame(animate);frame+=.012;groups.forEach((g,i)=>{g.rotation.y=Math.sin(frame+i*.9)*.16;g.position.y=Math.sin(frame*1.5+i)*.07;});renderer.render(scene,camera);}
-  animate();
-  if('ResizeObserver' in window){const observer=new ResizeObserver(()=>{const w=Math.max(stage.clientWidth,320),h=stage.clientHeight||220;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);});observer.observe(stage);}
- }catch(error){stage.innerHTML='<div class="ai-fallback">Không tải được mô hình 3D. Tên và vai trò của cả bốn AI vẫn hiển thị bên dưới.</div>';console.warn('3D AI mascots unavailable',error);}
+  // transparent outer glass facade, split into panels
+  for(const x of [-4.5,4.5])for(let f=0;f<4;f++){const panel=cube(building,x,f*2.45+1.2,-3.48,.08,2.25,6.95,glass);panel.userData={floor:f+1,kind:'floor',director:directorData[f]};pickables.push(panel);}
+  for(let f=1;f<=4;f++){const ring=new THREE.Mesh(new THREE.TorusGeometry(5.1,.018,6,80),new THREE.MeshBasicMaterial({color:directorData[f-1].color,transparent:true,opacity:.55}));ring.rotation.x=Math.PI/2;ring.position.y=f*2.45;building.add(ring);}
+  // rooftop heli-pad and company monogram
+  const roof=cube(building,0,10.02,0,9.2,.22,7.1,mat(0x35466a,.65,.28));const helipad=new THREE.Mesh(new THREE.TorusGeometry(1.25,.055,8,64),new THREE.MeshBasicMaterial({color:0x9d8cff}));helipad.rotation.x=Math.PI/2;helipad.position.set(0,10.17,0);building.add(helipad);
+  const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=128;const sx=signCanvas.getContext('2d');sx.fillStyle='#a99aff';sx.font='bold 48px system-ui';sx.fillText('AI SLIDE STUDIO',18,68);const signTex=new THREE.CanvasTexture(signCanvas);const roofSign=new THREE.Mesh(new THREE.PlaneGeometry(4,1),new THREE.MeshBasicMaterial({map:signTex,transparent:true,side:THREE.DoubleSide}));roofSign.position.set(0,10.35,2.7);roofSign.rotation.x=-.25;building.add(roofSign);
+  let activeFloor='all';
+  function focusFloor(f){activeFloor=String(f);document.querySelectorAll('.floor-chip').forEach(b=>b.classList.toggle('active',b.dataset.floor===activeFloor));Object.entries(floorGroups).forEach(([key,g])=>{g.traverse(o=>{if(o.material&&o.material.transparent)o.material.opacity=(activeFloor==='all'||activeFloor===key)?.22:.035;});g.visible=activeFloor==='all'||activeFloor===key;});if(activeFloor==='all'){camera.position.set(12,9,14);controls.target.set(0,4.1,0);renderCompanyDetail('Toàn bộ trụ sở','Công ty gồm 4 khối điều hành. Chọn tầng để khám phá từng giám đốc và các phòng ban trực thuộc.');}else{const d=directorData[Number(activeFloor)-1];camera.position.set(9,Number(activeFloor)*2.45+2,10);controls.target.set(0,Number(activeFloor)*2.45,0);renderCompanyDetail('Tầng '+activeFloor+' · '+d.name,d.mission,d.departments||[]);}controls.update();}
+  function onPointer(e){const rect=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(pickables,false);if(!hits.length)return;const data=hits[0].object.userData;if(data.director){focusFloor(data.floor);if(data.kind==='department'){const d=data.director;renderCompanyDetail(d.departments?.[data.room]?.name||d.name,d.departments?.[data.room]?.mission||d.mission,[d.departments?.[data.room]].filter(Boolean));}}}
+  renderer.domElement.addEventListener('pointerup',onPointer);
+  document.querySelectorAll('.floor-chip').forEach(b=>b.addEventListener('click',()=>focusFloor(b.dataset.floor)));
+  document.querySelector('#view-home').onclick=()=>{focusFloor('all');};
+  document.querySelector('#view-top').onclick=()=>{camera.position.set(0,19,.1);controls.target.set(0,4.5,0);controls.update();};
+  document.querySelector('#view-reset').onclick=()=>{camera.position.set(12,9,14);controls.target.set(0,4.1,0);controls.update();};
+  let raf=0;function animate(){raf=requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}animate();
+  const observer=new ResizeObserver(()=>{const nw=Math.max(stage.clientWidth,320),nh=stage.clientHeight||520;camera.aspect=nw/nh;camera.updateProjectionMatrix();renderer.setSize(nw,nh);});observer.observe(stage);
+  companySceneApi={focusFloor,scene,renderer,camera,controls};
+  renderCompanyDetail('Toàn bộ trụ sở','Công ty gồm 4 khối điều hành. Kéo để xoay, chụm hai ngón tay để thu phóng và chọn tầng để xem chi tiết.');
+ }catch(error){stage.innerHTML='<div class="ai-fallback">Không tải được mô hình trụ sở 3D. Sơ đồ tổ chức vẫn có thể xem bên dưới.</div>';console.warn('3D company building unavailable',error);}
 }
-loadAIMascots();
+loadCompanyBuilding();
+function renderDirectorStructure(directors){
+ const byId=Object.fromEntries(directors.map(d=>[d.id,d]));
+ const floors=document.querySelectorAll('.floor-chip');
+ floors.forEach(btn=>{if(btn.dataset.floor!=='all'){const d=byId[({4:'gemini',3:'groq',2:'cloudflare',1:'openrouter'})[btn.dataset.floor]];if(d)btn.textContent='Tầng '+btn.dataset.floor+' · '+d.name;}});
+ const active=document.querySelector('.floor-chip.active')?.dataset.floor||'all';
+ if(active==='all')renderCompanyDetail('Công ty đã được 4 giám đốc tổ chức',directors.map(d=>d.name+': '+d.departments.length+' phòng ban').join(' · '));
+}
+document.querySelector('#organize-company').addEventListener('click',async()=>{
+ const btn=document.querySelector('#organize-company');btn.disabled=true;btn.textContent='Đang họp ban giám đốc...';
+ try{const response=await fetch('/api/company/structure',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});const data=await response.json();if(!response.ok)throw new Error(data.error||'Không thể tổ chức công ty lúc này.');window.companyOrganization=data.directors;renderDirectorStructure(data.directors);const total=data.directors.reduce((n,d)=>n+d.departments.reduce((m,p)=>m+p.agents.length,0),0);renderCompanyDetail('Ban giám đốc đã hoàn tất tái cơ cấu', '4 giám đốc đã lập '+data.directors.reduce((n,d)=>n+d.departments.length,0)+' phòng ban và phân công '+total+' Agent chuyên trách. Chọn tầng để xem chi tiết.',data.directors.flatMap(d=>d.departments));btn.textContent='✓ Đã tổ chức xong';}
+ catch(error){renderCompanyDetail('Chưa thể tạo cơ cấu tự động',error.message);btn.textContent='Thử tổ chức lại';}
+ finally{btn.disabled=false;}
+});
 
 const providerHint=document.querySelector('#provider-hint');
 async function refreshProviders(){try{const r=await fetch('/api/providers');const d=await r.json();const labels={gemini:'Gemini',groq:'Groq',cloudflare:'Cloudflare Workers AI',openrouter:'OpenRouter'};providerHint.textContent=Object.entries(labels).map(([key,name])=>name+((d.providers||{})[key]?' · sẵn sàng':(key==='cloudflare'?' · chưa bật AI binding':' · chưa có API key'))).join('  |  ')+(d.providers?.team?' · Đội ngũ đã sẵn sàng':' · Chưa đủ cấu hình để chạy nhóm');}catch{providerHint.textContent='Không kiểm tra được trạng thái các dịch vụ AI.';}}
