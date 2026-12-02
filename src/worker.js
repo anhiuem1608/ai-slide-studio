@@ -183,6 +183,24 @@ Chỉ trả về JSON hợp lệ, không Markdown, không thêm lời giải th�
       }
     }
 
+    if (url.pathname === "/" && request.method === "GET") {
+      const assetResponse = await env.ASSETS.fetch(request);
+      const html = await assetResponse.text();
+      const updated = html
+        .replace('<button type="button" id="canva">Mở Canva</button>', '<button type="button" id="canva">Tạo thiết kế trên Canva</button><button class="secondary" type="button" id="canva-connect">Kết nối Canva</button>')
+        .replace("document.querySelector('#canva').addEventListener('click',()=>window.open('https://www.canva.com/presentations/','_blank','noopener'));", `
+const canvaButton=document.querySelector('#canva'),connectButton=document.querySelector('#canva-connect');
+async function refreshCanvaStatus(){try{const r=await fetch('/api/canva/status');const d=await r.json();connectButton.textContent=d.connected?'Canva đã kết nối':'Kết nối Canva';canvaButton.disabled=!d.connected;}catch{canvaButton.disabled=true;}}
+connectButton.addEventListener('click',()=>{window.location.href='/api/canva/connect';});
+canvaButton.addEventListener('click',async()=>{if(!latest)return;canvaButton.disabled=true;statusEl.textContent='Đang gửi nội dung sang Canva...';try{const r=await fetch('/api/canva/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(latest)});const d=await r.json();if(!r.ok)throw new Error(d.error||'Không thể tạo thiết kế Canva.');const jobId=d.job?.id;if(!jobId)throw new Error('Canva không trả mã tác vụ.');statusEl.textContent='Canva đang thiết kế bài thuyết trình...';let design=null;for(let i=0;i<18;i++){await new Promise(resolve=>setTimeout(resolve,5000));const p=await fetch('/api/canva/jobs/'+encodeURIComponent(jobId));const pd=await p.json();if(!p.ok)throw new Error(pd.error||'Không kiểm tra được tiến độ Canva.');if(pd.job?.status==='success'){design=pd.job.result?.design;break;}if(pd.job?.status==='failed')throw new Error(pd.job.error?.message||'Canva không tạo được thiết kế.');}if(!design)throw new Error('Canva vẫn đang xử lý. Hãy thử lại sau ít phút.');const link=design.urls?.edit_url||design.url||design.urls?.view_url;if(!link)throw new Error('Canva chưa trả đường dẫn chỉnh sửa.');statusEl.textContent='Đã tạo xong: '+(design.title||latest.title)+' — ';const a=document.createElement('a');a.href=link;a.target='_blank';a.rel='noopener';a.textContent='Mở và chỉnh sửa trên Canva';statusEl.append(a);window.open(link,'_blank','noopener');}catch(err){statusEl.textContent=err.message;}finally{canvaButton.disabled=false;refreshCanvaStatus();}});
+refreshCanvaStatus();
+`);
+      const headers = new Headers(assetResponse.headers);
+      headers.set("content-type", "text/html; charset=utf-8");
+      headers.set("cache-control", "no-store");
+      return new Response(updated, { status: assetResponse.status, headers });
+    }
+
     return env.ASSETS.fetch(request);
   }
 };
