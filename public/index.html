@@ -475,7 +475,10 @@ async function loadCompanyBuilding(){
     if(director)await walkActor(item.actor,routeToDirector(item.actor,director));
    }
    // Directors visit any required partner, return to their own office, then report to Gemini CEO.
-   const directorReports=[...new Map(agents.map(item=>[item.assignment.directorId,item])).values()];
+   const directorReports=[...new Set(agents.map(item=>item.assignment.directorId))].map(id=>{
+    const items=agents.filter(item=>item.assignment.directorId===id),first=items[0];
+    return {...first,assignment:{...first.assignment,collaboratesWith:[...new Set(items.flatMap(item=>item.assignment.collaboratesWith||[]))]}};
+   });
    for(const item of directorReports){
     const source=directors[item.assignment.directorId];
     const otherId=(item.assignment.collaboratesWith||[]).find(id=>directors[id]&&id!==item.assignment.directorId);
