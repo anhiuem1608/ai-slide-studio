@@ -460,7 +460,7 @@ async function loadCompanyBuilding(){
    renderCompanyDetail('Các phòng ban đang nhận nhiệm vụ',assignments.map(a=>a.directorName+' · '+a.departmentName+' · '+a.agentRole+': '+a.task).join(' | '));
    // Each assigned Agent walks to its named collaborator (if Gemini requested one), returns through the same corridor, then reports to its own director.
    // First complete all requested Agent-to-Agent meetings while every collaborator is still at its workstation.
-   for(const item of agents){
+   await Promise.all(agents.map(async item=>{
     const collaboratorId=(item.assignment.collaboratesWith||[]).find(id=>id!==item.assignment.directorId&&agents.some(other=>other.assignment.directorId===id));
     if(collaboratorId){
      const collaborator=agents.find(other=>other.assignment.directorId===collaboratorId);
@@ -468,7 +468,7 @@ async function loadCompanyBuilding(){
      await walkActor(item.actor,route);
      await walkActor(item.actor,route.slice(0,-1).reverse());
     }
-   }
+   }));
    // Each Agent returns to its own director for review only after the collaboration phase is complete.
    for(const item of agents){
     const director=directors[item.assignment.directorId];
@@ -479,7 +479,7 @@ async function loadCompanyBuilding(){
     const items=agents.filter(item=>item.assignment.directorId===id),first=items[0];
     return {...first,assignment:{...first.assignment,collaboratesWith:[...new Set(items.flatMap(item=>item.assignment.collaboratesWith||[]))]}};
    });
-   for(const item of directorReports){
+   await Promise.all(directorReports.map(async item=>{
     const source=directors[item.assignment.directorId];
     const otherId=(item.assignment.collaboratesWith||[]).find(id=>directors[id]&&id!==item.assignment.directorId);
     if(source&&otherId){
@@ -492,7 +492,7 @@ async function loadCompanyBuilding(){
      await walkActor(source,report);
      await walkActor(source,report.slice(0,-1).reverse());
     }
-   }
+   }));
    departmentJobIndicators.forEach(item=>item.group.visible=false);
    renderCompanyDetail('CEO Gemini đang duyệt kết quả','Các Agent đã báo cáo giám đốc phụ trách. Các giám đốc đã trình kết quả tới CEO Gemini để kiểm định cuối cùng.');
   }
@@ -562,19 +562,21 @@ function renderDirectorStructure(directors){
 async function initializeCompanyOrganization(){
  const status=document.querySelector('#org-status');
  try{
-  status.textContent='Gemini CEO đang triệu tập 4 giám đốc và rà soát cơ cấu công ty...';
-  const response=await fetch('/api/company/structure',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({})});
+  status.textContent='Đang tải cơ cấu công ty đã lưu...';
+  const response=await fetch('/api/company/structure');
+  if(!response.ok)throw new Error('Chưa có cơ cấu lưu sẵn.');
   const data=await response.json();
-  if(!response.ok)throw new Error(data.error||'Chưa thể khởi động ban điều hành AI.');
   window.companyOrganization=data.directors;
   renderDirectorStructure(data.directors);
   const departmentCount=data.directors.reduce((n,d)=>n+(d.departments||[]).length,0);
   const agentCount=data.directors.reduce((n,d)=>n+(d.departments||[]).reduce((m,p)=>m+(p.agents||[]).length,0),0);
-  renderCompanyDetail('Công ty AI đã tự tổ chức', (data.review?.summary||'Gemini CEO đã thẩm định cơ cấu.')+' Đang hoạt động: '+departmentCount+' phòng ban, '+agentCount+' Agent đã được duyệt.',data.directors.flatMap(d=>d.departments||[]));
-  status.textContent='✓ Gemini CEO đã khởi động công ty · '+departmentCount+' phòng ban · '+agentCount+' Agent được phê duyệt.';
+  status.textContent='✓ Đã tải cơ cấu công ty · '+departmentCount+' phòng ban · '+agentCount+' Agent.';
  }catch(error){
-  status.textContent='Ban điều hành chưa khởi động được: '+error.message+'. Hệ thống sẽ tự thử lại khi tải lại trang.';
-  renderCompanyDetail('Đang chờ ban điều hành AI',error.message);
+  window.companyOrganization=defaultCompany.directors;
+  renderDirectorStructure(defaultCompany.directors);
+  const departments=defaultCompany.directors.reduce((n,d)=>n+d.departments.length,0);
+  status.textContent='Đang dùng cơ cấu công ty tối ưu có sẵn · '+departments+' phòng ban. Không gọi thêm AI khi mở trang.';
+  renderCompanyDetail('Trụ sở AI sẵn sàng', 'Bốn giám đốc và các phòng ban đã sẵn sàng nhận nhiệm vụ.', defaultCompany.directors.flatMap(d=>d.departments));
  }
 }
 initializeCompanyOrganization();
