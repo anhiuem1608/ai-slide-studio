@@ -1,3 +1,5 @@
+import { handleCanvaRequest } from "./canva.js";
+
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8" };
 
 function json(data, status = 200) {
@@ -41,6 +43,9 @@ function normalizeDeck(value) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    const canvaResponse = await handleCanvaRequest(request, env);
+    if (canvaResponse) return canvaResponse;
 
     if (url.pathname === "/api/health") {
       return json({ ok: true, service: "AI Slide Studio", version: "1.1.0" });
