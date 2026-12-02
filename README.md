@@ -9,7 +9,8 @@ AI Slide Studio turns a short Vietnamese brief into a structured, classroom-read
 - Cloudflare Worker API at `/api/generate`.
 - Gemini-powered slide generation with a structured JSON response.
 - Output validation and clearer handling for invalid requests, API limits, authentication errors, and timeouts.
-- Copy generated slide content and open Canva presentations.
+- Preview the generated slides and copy the complete content.
+- Canva Connect OAuth with PKCE, encrypted token storage, automatic access-token refresh, and a resumable design-generation job flow (requires Canva app credentials and account eligibility).
 
 ## Deploy on Cloudflare Workers
 
@@ -46,12 +47,12 @@ Only `request` is required. The other fields are optional. The response contains
 
 1. Verify the deployed Worker and real Gemini generation using the configured API key.
 2. Improve the visual slide editor and provide multiple presentation styles.
-3. Configure Canva Connect OAuth and permissions for direct design creation.
+3. Complete Canva Developer app setup, add the OAuth credentials to Cloudflare, then test Canva authorization and generation end to end.
 4. Add project saving, export, and slide quality checks.
 
 ## Canva integration status
 
-The current MVP prepares structured slide content and opens Canva. It does **not** yet create a Canva design automatically. Direct Canva creation requires a separately configured Canva Connect integration and its OAuth credentials/permissions.
+The app can generate structured slide content immediately. The Canva Connect backend and UI flow are implemented, but direct design creation remains inactive until Canva Developer app credentials are configured and the connected account has the required capability. It has not yet passed an end-to-end test with a real Canva account.
 
 
 ## Canva Connect integration (2026-12-02)
@@ -84,7 +85,7 @@ After creating the app, add `CANVA_CLIENT_ID` and `CANVA_CLIENT_SECRET` as Worke
 - `POST /api/canva/generate` — request a Canva presentation from a generated slide outline
 - `GET /api/canva/jobs/:jobId` — poll Canva generation
 
-Tokens are encrypted before being stored in Cloudflare KV. The OAuth state and PKCE verifier are short-lived.
+Tokens are encrypted before being stored in Cloudflare KV. The OAuth state and PKCE verifier are short-lived. Expiring access tokens are refreshed automatically, including storage of the rotated refresh token.
 
 ### Important Canva API limitation
 The current implementation uses Canva's Design Generation API (`POST /v1/generations`) to create editable presentations from a brief and slide outline. The app checks `GET /v1/users/me/capabilities` before enabling generation; the connected Canva account must include the `design_generation` capability. Canva currently documents this API as **Preview** and says public integrations using it will not pass Canva's public app review. It also requires the user's `design_generation` capability and Canva AI credits. Treat this as a private/testing integration until Canva makes the API generally available or an approved stable import workflow replaces it.
