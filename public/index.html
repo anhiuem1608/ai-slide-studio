@@ -36,7 +36,7 @@ footer{margin-top:28px;color:#929bad;font-size:12px;text-align:center}
 </main>
 <script>
 const form=document.querySelector('#create-form'),submit=document.querySelector('#submit'),statusEl=document.querySelector('#status'),output=document.querySelector('#output'),slidesEl=document.querySelector('#slides');
-let latest=null;
+let latest=null,pendingCanvaJobId=null;
 form.addEventListener('submit',async e=>{e.preventDefault();const request=document.querySelector('#request').value.trim();if(!request)return;
 submit.disabled=true;statusEl.textContent='AI đang xây dựng bài giảng...';output.style.display='none';
 try{const res=await fetch('/api/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({request,subject:document.querySelector('#subject').value.trim(),level:document.querySelector('#level').value,grade:document.querySelector('#grade').value.trim()})});const data=await res.json();if(!res.ok)throw new Error(data.error||'Không thể tạo nội dung lúc này.');latest=data;render(data);statusEl.textContent='Đã tạo xong nội dung slide.';output.style.display='block';output.scrollIntoView({behavior:'smooth',block:'start'});}catch(err){statusEl.textContent=err.message;}finally{submit.disabled=false;}});
@@ -45,7 +45,40 @@ document.querySelector('#copy').addEventListener('click',async()=>{if(!latest)re
 const canvaButton=document.querySelector('#canva'),connectButton=document.querySelector('#canva-connect');
 async function refreshCanvaStatus(){try{const r=await fetch('/api/canva/status');const d=await r.json();connectButton.textContent=d.connected?'Canva đã kết nối':(d.configured?'Kết nối Canva':'Canva chưa được cấu hình');connectButton.disabled=!d.configured&&!d.connected;canvaButton.disabled=!d.connected||!d.canGenerate;if(d.connected&&d.capabilityChecked&&!d.canGenerate)statusEl.textContent='Tài khoản Canva chưa có quyền Design Generation (Canva AI và Magic Design).';else if(d.connected&&!d.capabilityChecked)statusEl.textContent='Không kiểm tra được quyền tạo thiết kế. Hãy kết nối lại Canva.';else if(d.connected)statusEl.textContent='Canva đã kết nối và sẵn sàng tạo thiết kế.';else if(!d.configured)statusEl.textContent='Cần cấu hình ứng dụng Canva trên Cloudflare trước khi kết nối.';}catch{canvaButton.disabled=true;}}
 connectButton.addEventListener('click',()=>{window.location.href='/api/canva/connect';});
-canvaButton.addEventListener('click',async()=>{if(!latest)return;canvaButton.disabled=true;statusEl.textContent='Đang gửi nội dung sang Canva...';try{const r=await fetch('/api/canva/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(latest)});const d=await r.json();if(!r.ok)throw new Error(d.error||'Không thể tạo thiết kế Canva.');const jobId=d.job?.id;if(!jobId)throw new Error('Canva không trả mã tác vụ.');statusEl.textContent='Canva đang thiết kế bài thuyết trình...';let result=null;for(let i=0;i<12;i++){await new Promise(resolve=>setTimeout(resolve,5000));const p=await fetch('/api/canva/jobs/'+encodeURIComponent(jobId));const pd=await p.json();if(!p.ok)throw new Error(pd.error||'Không kiểm tra được tiến độ Canva.');if(pd.job?.status==='success'){result=pd.job.result?.design;break;}if(pd.job?.status==='failed')throw new Error(pd.job.error?.message||'Canva không tạo được thiết kế.');}if(!result)throw new Error('Canva vẫn đang xử lý. Hãy thử tải lại trạng thái sau ít phút.');const link=result.urls?.edit_url||result.url||result.urls?.view_url;if(link){statusEl.textContent='Đã tạo thiết kế Canva: ';const a=document.createElement('a');a.href=link;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Mở và chỉnh sửa bài thuyết trình';statusEl.append(a);}else statusEl.textContent='Canva đã tạo thiết kế nhưng chưa trả đường dẫn chỉnh sửa.';}catch(err){statusEl.textContent=err.message;}finally{canvaButton.disabled=false;refreshCanvaStatus();}});
+canvaButton.addEventListener('click',async()=>{
+ if(!latest&&!pendingCanvaJobId)return;
+ canvaButton.disabled=true;
+ try{
+  let jobId=pendingCanvaJobId;
+  if(!jobId){
+   statusEl.textContent='Đang gửi nội dung sang Canva...';
+   const r=await fetch('/api/canva/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(latest)});
+   const d=await r.json();
+   if(!r.ok)throw new Error(d.error||'Không thể tạo thiết kế Canva.');
+   jobId=d.job?.id;
+   if(!jobId)throw new Error('Canva không trả mã tác vụ.');
+   pendingCanvaJobId=jobId;
+  }
+  statusEl.textContent='Canva đang thiết kế bài thuyết trình...';
+  let design=null;
+  for(let i=0;i<12;i++){
+   await new Promise(resolve=>setTimeout(resolve,5000));
+   const p=await fetch('/api/canva/jobs/'+encodeURIComponent(jobId));
+   const pd=await p.json();
+   if(!p.ok)throw new Error(pd.error||'Không kiểm tra được tiến độ Canva.');
+   if(pd.job?.status==='success'){design=pd.job.result?.design;break;}
+   if(pd.job?.status==='failed'){pendingCanvaJobId=null;throw new Error(pd.job.error?.message||'Canva không tạo được thiết kế.');}
+  }
+  if(!design){canvaButton.textContent='Kiểm tra tiến độ Canva';statusEl.textContent='Canva vẫn đang xử lý. Bấm “Kiểm tra tiến độ Canva” để xem tiếp, không cần tạo lại.';return;}
+  pendingCanvaJobId=null;
+  canvaButton.textContent='Tạo thiết kế trên Canva';
+  const link=design.urls?.edit_url||design.url||design.urls?.view_url;
+  if(link){statusEl.textContent='Đã tạo thiết kế Canva: ';const a=document.createElement('a');a.href=link;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Mở và chỉnh sửa bài thuyết trình';statusEl.append(a);}
+  else statusEl.textContent='Canva đã tạo thiết kế nhưng chưa trả đường dẫn chỉnh sửa.';
+ }catch(err){statusEl.textContent=err.message;}
+ finally{canvaButton.disabled=false;refreshCanvaStatus();}
+});
+
 const canvaNotice=new URLSearchParams(window.location.search).get('canva');
 if(canvaNotice==='connected')statusEl.textContent='Đã kết nối tài khoản Canva thành công.';
 if(canvaNotice==='denied')statusEl.textContent='Mày đã hủy quyền kết nối Canva. Có thể kết nối lại bất cứ lúc nào.';
