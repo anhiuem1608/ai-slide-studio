@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><title>AI Slide Studio</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#172033;background:#f4f6fb;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0}.shell{max-width:1040px;margin:auto;padding:32px 20px 64px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:42px}.logo{width:42px;height:42px;border-radius:13px;background:#6258e8;color:white;display:grid;place-items:center;font-weight:800;font-size:20px}.brand{font-weight:800;font-size:18px}.sub{font-size:12px;color:#778198;margin-top:3px}
+.hero{margin-bottom:28px}.eyebrow{color:#6258e8;font-weight:700;font-size:12px;letter-spacing:.12em;text-transform:uppercase}.hero h1{font-size:clamp(30px,5vw,48px);letter-spacing:-.04em;margin:10px 0}.hero p{color:#68738a;max-width:650px;line-height:1.6;margin:0}
+.panel{background:white;border:1px solid #e5e9f2;border-radius:20px;padding:24px;box-shadow:0 12px 36px #25345a0b}
+label{display:block;font-size:13px;font-weight:700;margin:0 0 8px}.required{color:#d34d61}
+textarea,input,select{width:100%;border:1px solid #dce2ed;border-radius:11px;padding:13px 14px;font:inherit;font-size:14px;color:#172033;background:white;outline:none}
+textarea:focus,input:focus,select:focus{border-color:#766df0;box-shadow:0 0 0 3px #766df01c}textarea{min-height:112px;resize:vertical}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}.field{min-width:0}.hint{font-size:12px;color:#8790a2;margin-top:6px}
+.actions{display:flex;align-items:center;gap:14px;margin-top:22px;flex-wrap:wrap}
+button{border:0;border-radius:11px;padding:13px 20px;background:#6258e8;color:white;font-weight:700;font-size:14px;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.status{font-size:13px;color:#788298}
+.output{margin-top:24px;display:none}.output h2{font-size:20px;margin:0 0 14px}.slide{border:1px solid #e7eaf2;border-radius:14px;padding:18px;margin:12px 0}.slide small{color:#6258e8;font-weight:800}.slide h3{margin:7px 0;font-size:18px}.slide p{color:#5d687e;line-height:1.55;margin:8px 0}.slide ul{padding-left:20px;line-height:1.65;color:#48546b}.output-actions{display:flex;gap:10px;flex-wrap:wrap}.secondary{background:#eef0ff;color:#5148ca}
+footer{margin-top:28px;color:#929bad;font-size:12px;text-align:center}
+@media(max-width:680px){.shell{padding:22px 14px 48px}.grid{grid-template-columns:1fr}.panel{padding:18px}.hero{margin-bottom:22px}}
+</style></head>
+<body><main class="shell">
+<header><div class="logo">S</div><div><div class="brand">AI Slide Studio</div><div class="sub">Trợ lý thiết kế bài giảng bằng AI</div></div></header>
+<section class="hero"><div class="eyebrow">Từ ý tưởng đến bài giảng</div><h1>Tạo bộ slide học tập<br>trong vài phút.</h1><p>Mô tả điều bạn cần. AI sẽ xây dựng dàn ý slide rõ ràng, phù hợp với người học và sẵn sàng đưa vào Canva.</p></section>
+<section class="panel"><form id="create-form">
+<div class="field"><label for="request">Yêu cầu tạo slide <span class="required">*</span></label><textarea id="request" required maxlength="4000" placeholder="Ví dụ: Tạo bài giảng sinh động về vòng tuần hoàn của nước, có ví dụ thực tế và câu hỏi tương tác cuối bài..."></textarea><div class="hint">Đây là thông tin bắt buộc. Càng mô tả rõ, kết quả càng sát nhu cầu.</div></div>
+<div class="grid">
+<div class="field"><label for="subject">Môn học</label><input id="subject" placeholder="Ví dụ: Khoa học tự nhiên"></div>
+<div class="field"><label for="level">Cấp học</label><select id="level"><option value="">Không bắt buộc</option><option>Tiểu học</option><option>THCS</option><option>THPT</option><option>Đại học</option><option>Khác</option></select></div>
+<div class="field"><label for="grade">Lớp</label><input id="grade" placeholder="Ví dụ: Lớp 6"></div>
+</div>
+<div class="actions"><button id="submit" type="submit">✨ Tạo nội dung slide</button><span class="status" id="status" role="status">Chưa cần đăng nhập.</span></div>
+</form></section>
+<section class="panel output" id="output" aria-live="polite"><h2 id="deck-title">Bộ slide của bạn</h2><div id="slides"></div><div class="output-actions"><button class="secondary" id="copy" type="button">Sao chép toàn bộ nội dung</button><button type="button" id="canva">Mở Canva</button></div><p class="hint">Bản đầu tiên tạo nội dung và bố cục gợi ý. Kết nối Canva trực tiếp để tạo thiết kế tự động sẽ được triển khai ở bước tích hợp tiếp theo.</p></section>
+<footer>AI Slide Studio · Bản thử nghiệm</footer>
+</main>
+<script>
+const form=document.querySelector('#create-form'),submit=document.querySelector('#submit'),statusEl=document.querySelector('#status'),output=document.querySelector('#output'),slidesEl=document.querySelector('#slides');
+let latest=null;
+form.addEventListener('submit',async e=>{e.preventDefault();const request=document.querySelector('#request').value.trim();if(!request)return;
+submit.disabled=true;statusEl.textContent='AI đang xây dựng bài giảng...';output.style.display='none';
+try{const res=await fetch('/api/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({request,subject:document.querySelector('#subject').value.trim(),level:document.querySelector('#level').value,grade:document.querySelector('#grade').value.trim()})});const data=await res.json();if(!res.ok)throw new Error(data.error||'Không thể tạo nội dung lúc này.');latest=data;render(data);statusEl.textContent='Đã tạo xong nội dung slide.';output.style.display='block';output.scrollIntoView({behavior:'smooth',block:'start'});}catch(err){statusEl.textContent=err.message;}finally{submit.disabled=false;}});
+function render(data){document.querySelector('#deck-title').textContent=data.title||'Bộ slide của bạn';slidesEl.innerHTML='';(data.slides||[]).forEach((s,i)=>{const card=document.createElement('article');card.className='slide';const small=document.createElement('small');small.textContent='SLIDE '+(i+1);const h=document.createElement('h3');h.textContent=s.title||'';const p=document.createElement('p');p.textContent=s.purpose||'';const ul=document.createElement('ul');(s.bullets||[]).forEach(b=>{const li=document.createElement('li');li.textContent=b;ul.append(li)});card.append(small,h,p,ul);if(s.visual_suggestion){const v=document.createElement('p');v.textContent='Gợi ý hình ảnh: '+s.visual_suggestion;card.append(v)}slidesEl.append(card);});}
+document.querySelector('#copy').addEventListener('click',async()=>{if(!latest)return;const text=[latest.title,...(latest.slides||[]).map((s,i)=>'SLIDE '+(i+1)+': '+s.title+'\n'+(s.purpose||'')+'\n'+(s.bullets||[]).map(x=>'• '+x).join('\n')+'\nGợi ý hình ảnh: '+(s.visual_suggestion||''))].join('\n\n');await navigator.clipboard.writeText(text);statusEl.textContent='Đã sao chép nội dung.';});
+document.querySelector('#canva').addEventListener('click',()=>window.open('https://www.canva.com/presentations/','_blank','noopener'));
+</script></body></html>
