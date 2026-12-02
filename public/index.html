@@ -220,8 +220,8 @@ async function loadCompanyBuilding(){
    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
    parent.add(mesh);return mesh;
   }
-  function makeEmployee(parent,x,z,color,role,director,department,agent,isDirector=false){
-   const person=new THREE.Group();person.position.set(x,0,z);parent.add(person);
+  function makeEmployee(parent,x,z,color,role,director,department,agent,isDirector=false,facing=1){
+   const person=new THREE.Group();person.position.set(x,0,z);person.rotation.y=facing===-1?Math.PI:0;parent.add(person);
    const skin=mat(0xe5b99a,.05,.72),shirt=mat(color,.18,.55),pants=mat(0x26334d,.12,.72),hair=mat(0x263044,.05,.8);
    // Seated, human-shaped employee: head, hair, torso, arms and legs.
    const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.19,4,8),shirt);torso.position.set(0,.57,0);person.add(torso);
@@ -240,12 +240,12 @@ async function loadCompanyBuilding(){
    employeeActors.push({person,head,leftArm,rightArm,phase:Math.random()*Math.PI*2});
    return person;
   }
-  function makeWorkstation(parent,x,z,color,role,director,department,agent){
+  function makeWorkstation(parent,x,z,color,role,director,department,agent,facing=1){
    cube(parent,x,.34,z,.62,.07,.38,mat(0x725b48,.15,.6));
-   cube(parent,x,.53,z-.105,.3,.29,.035,mat(0x26344e,.2,.35));
-   cube(parent,x,.54,z-.082,.25,.22,.012,mat(color,.3,.25,true,.78));
-   cube(parent,x,.385,z+.1,.16,.012,.1,mat(0x1c263a,.1,.45));
-   makeEmployee(parent,x,z+.29,color,role,director,department,agent,false);
+   cube(parent,x,.53,z-.105*facing,.3,.29,.035,mat(0x26344e,.2,.35));
+   cube(parent,x,.54,z-.082*facing,.25,.22,.012,mat(color,.3,.25,true,.78));
+   cube(parent,x,.385,z+.1*facing,.16,.012,.1,mat(0x1c263a,.1,.45));
+   makeEmployee(parent,x,z+.29*facing,color,role,director,department,agent,false,facing);
   }
   function buildOrganizationFurniture(){
    while(organizationLayer.children.length)organizationLayer.remove(organizationLayer.children[0]);
@@ -271,9 +271,10 @@ async function loadCompanyBuilding(){
     const title=makeText(d.name,color);title.position.set(zone.x,1.78,officeZ+(index<2?-.68:.68));if(index>=2)title.rotation.y=Math.PI;organizationLayer.add(title);
     // Director's own larger desk and recognizable human figure, entirely inside the private office.
     cube(organizationLayer,zone.x,.34,officeZ,1.5,.12,.62,mat(0x354666,.6,.32));
-    cube(organizationLayer,zone.x,.68,officeZ-.2,.52,.4,.06,mat(0x26324d,.55,.28));
-    cube(organizationLayer,zone.x,.69,officeZ-.17,.42,.29,.02,mat(color,.35,.2,true,.78));
-    makeEmployee(organizationLayer,zone.x,officeZ+.48,color,d.title,d,{name:'Văn phòng giám đốc',mission:d.mission}, {role:d.title,task:d.mission},true);
+    const inward=index<2?-1:1;
+    cube(organizationLayer,zone.x,.68,officeZ-.2*inward,.52,.4,.06,mat(0x26324d,.55,.28));
+    cube(organizationLayer,zone.x,.69,officeZ-.17*inward,.42,.29,.02,mat(color,.35,.2,true,.78));
+    makeEmployee(organizationLayer,zone.x,officeZ+.48*inward,color,d.title,d,{name:'Văn phòng giám đốc',mission:d.mission}, {role:d.title,task:d.mission},true,inward);
     const directorHit=cube(organizationLayer,zone.x,.2,officeZ,1.8,.08,1.25,mat(color,.2,.4,true,.02));
     directorHit.userData={kind:'director',director:d};pickables.push(directorHit);
     const departments=Array.isArray(d.departments)?d.departments.slice(0,6):[];
@@ -298,7 +299,7 @@ async function loadCompanyBuilding(){
      agents.forEach((agent,agentIndex)=>{
       const sx=x+(agentIndex%2===0?-.62:.62);
       const sz=z+(agentIndex<2?-.31:.31);
-      makeWorkstation(organizationLayer,sx,sz,color,agent.role,d,dep,agent);
+      makeWorkstation(organizationLayer,sx,sz,color,agent.role,d,dep,agent,index<2?-1:1);
      });
      const hit=cube(organizationLayer,x,.14,z,2.48,.06,1.55,mat(color,.2,.4,true,.015));
      hit.userData={kind:'department',director:d,room};pickables.push(hit);
