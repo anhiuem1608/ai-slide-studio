@@ -115,7 +115,7 @@ footer{margin-top:28px;color:#626d89;font-size:12px;text-align:center}
 <header><div class="logo">S</div><div><div class="brand">AI Slide Studio</div><div class="sub">Trợ lý thiết kế bài giảng bằng AI</div></div></header>
 <section class="hero"><div class="eyebrow">Từ ý tưởng đến bài giảng</div><h1>Tạo bộ slide học tập<br>trong vài phút.</h1><p>Mô tả điều bạn cần. AI sẽ xây dựng dàn ý slide rõ ràng, phù hợp với người học và sẵn sàng đưa vào Canva.</p></section>
 <section class="ai-showcase company-showcase" aria-label="Trụ sở công ty AI 3D">
- <div class="ai-showcase-head"><div><h2>Trụ sở AI Slide Studio</h2><p>Khám phá công ty 3D: xoay, kéo, phóng to và chọn từng tầng/phòng ban.</p></div><span class="ai-model-tag">3D COMPANY EXPLORER</span></div>
+ <div class="ai-showcase-head"><div><h2>Trụ sở AI Slide Studio</h2><p>Khám phá trụ sở trên một mặt bằng duy nhất: xoay 360°, kéo, phóng to và chọn từng phòng ban.</p></div><span class="ai-model-tag">3D COMPANY EXPLORER</span></div>
  <div class="company-toolbar">
   <div class="company-controls"><button class="secondary company-control" id="view-home" type="button">Toàn cảnh</button><button class="secondary company-control" id="view-top" type="button">Nhìn từ trên</button><button class="secondary company-control" id="view-reset" type="button">Đặt lại góc nhìn</button></div>
   <div class="company-hint">Kéo để xoay · Cuộn/chụm để thu phóng · Chạm vào phòng ban để xem</div>
@@ -128,8 +128,8 @@ footer{margin-top:28px;color:#626d89;font-size:12px;text-align:center}
   <div class="director-card"><i style="background:#61a8ff"></i><div><b>Cloudflare AI</b><span>Giám đốc học thuật & sư phạm</span></div></div>
   <div class="director-card"><i style="background:#4dd6c2"></i><div><b>OpenRouter</b><span>Giám đốc sáng tạo & thiết kế</span></div></div>
  </div>
- <div class="company-org-actions"><div><b>Trao quyền tổ chức cho 4 giám đốc</b><p>Mỗi giám đốc sẽ tự chia khối của mình thành phòng ban và tạo danh sách Agent chuyên trách.</p></div><button id="organize-company" type="button">⚡ Tự tổ chức công ty</button></div>
- <p class="company-footnote">Agent là các vai trò AI chuyên môn được giám đốc phân công và thực thi bằng model tương ứng; hệ thống không tạo tài khoản hay API key riêng cho từng Agent.</p>
+ <div class="company-org-actions"><div><b>Gemini điều phối · 4 giám đốc tự tổ chức</b><p>4 giám đốc đề xuất phòng ban và Agent. Gemini CEO thẩm định từng đề xuất, chỉ phê duyệt những vị trí thực sự cần thiết.</p></div><button id="organize-company" type="button">⚡ Họp & tổ chức công ty</button></div>
+ <p class="company-footnote">Gemini giữ quyền CEO: mọi đề xuất lập phòng ban mới, tạo Agent hoặc mở rộng đội ngũ đều phải được Gemini thẩm định và phê duyệt trước khi đưa vào cơ cấu công ty.</p>
 </section>
 <section class="panel"><form id="create-form">
 <div class="field"><label for="request">Yêu cầu tạo slide <span class="required">*</span></label><textarea id="request" required maxlength="4000" placeholder="Ví dụ: Tạo bài giảng sinh động về vòng tuần hoàn của nước, có ví dụ thực tế và câu hỏi tương tác cuối bài..."></textarea><div class="hint">Đây là thông tin bắt buộc. Càng mô tả rõ, kết quả càng sát nhu cầu.</div></div>
@@ -266,8 +266,8 @@ function renderDirectorStructure(directors){
  if(active==='all')renderCompanyDetail('Công ty đã được 4 giám đốc tổ chức',directors.map(d=>d.name+': '+d.departments.length+' phòng ban').join(' · '),directors.flatMap(d=>d.departments||[]));
 }
 document.querySelector('#organize-company').addEventListener('click',async()=>{
- const btn=document.querySelector('#organize-company');btn.disabled=true;btn.textContent='Đang họp ban giám đốc...';
- try{const response=await fetch('/api/company/structure',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});const data=await response.json();if(!response.ok)throw new Error(data.error||'Không thể tổ chức công ty lúc này.');window.companyOrganization=data.directors;renderDirectorStructure(data.directors);const total=data.directors.reduce((n,d)=>n+d.departments.reduce((m,p)=>m+p.agents.length,0),0);renderCompanyDetail('Ban giám đốc đã hoàn tất tái cơ cấu', '4 giám đốc đã lập '+data.directors.reduce((n,d)=>n+d.departments.length,0)+' phòng ban và phân công '+total+' Agent chuyên trách. Chạm vào từng khu làm việc trên cùng mặt bằng để xem chi tiết.',data.directors.flatMap(d=>d.departments));btn.textContent='✓ Đã tổ chức xong';}
+ const btn=document.querySelector('#organize-company');btn.disabled=true;btn.textContent='4 giám đốc đang đề xuất...';
+ try{const response=await fetch('/api/company/structure',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});const data=await response.json();if(!response.ok)throw new Error(data.error||'Không thể tổ chức công ty lúc này.');window.companyOrganization=data.directors;renderDirectorStructure(data.directors);const total=data.directors.reduce((n,d)=>n+d.departments.reduce((m,p)=>m+p.agents.length,0),0);renderCompanyDetail('Gemini CEO đã duyệt cơ cấu công ty', (data.review?.summary||'Gemini đã thẩm định đề xuất của cả 4 giám đốc.')+' Được duyệt: '+data.directors.reduce((n,d)=>n+d.departments.length,0)+' phòng ban, '+total+' Agent. Các đề xuất chưa cần thiết đã bị từ chối.',data.directors.flatMap(d=>d.departments));btn.textContent='✓ Đã được CEO duyệt';}
  catch(error){renderCompanyDetail('Chưa thể tạo cơ cấu tự động',error.message);btn.textContent='Thử tổ chức lại';}
  finally{btn.disabled=false;}
 });
