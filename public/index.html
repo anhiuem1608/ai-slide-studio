@@ -121,15 +121,7 @@ footer{margin-top:28px;color:#626d89;font-size:12px;text-align:center}
   <div class="company-hint">Kéo để xoay · Cuộn/chụm để thu phóng · Chạm vào phòng ban để xem</div>
  </div>
  <div class="company-stage-wrap"><div class="ai-stage company-stage" id="ai-stage"><div class="ai-fallback">Đang dựng trụ sở công ty 3D…</div></div><div class="company-floor-nav" id="company-floor-nav"><button class="floor-chip active" data-director="all" type="button">Toàn công ty</button><button class="floor-chip" data-director="gemini" type="button">Gemini · Điều hành</button><button class="floor-chip" data-director="groq" type="button">Groq · Nghiên cứu</button><button class="floor-chip" data-director="cloudflare" type="button">Cloudflare · Sư phạm</button><button class="floor-chip" data-director="openrouter" type="button">OpenRouter · Sáng tạo</button></div></div>
- <div class="workflow-live" id="workflow-live" hidden><span class="pulse"></span><strong>Đội ngũ đang làm việc</strong><div id="workflow-live-text">Các phòng ban đang nhận nhiệm vụ.</div></div>\n <div class="company-detail" id="company-detail"><div><span class="detail-kicker">SƠ ĐỒ TỔ CHỨC</span><h3>Chọn một khu giám đốc hoặc phòng ban</h3><p>4 giám đốc AI sẽ tự đề xuất các phòng ban và đội Agent trực thuộc.</p></div></div>
- <div class="company-directors">
-  <div class="director-card"><i style="background:#9c8cff"></i><div><b>Gemini</b><span>Giám đốc điều hành & chiến lược</span></div></div>
-  <div class="director-card"><i style="background:#f4a261"></i><div><b>Groq</b><span>Giám đốc nghiên cứu & tri thức</span></div></div>
-  <div class="director-card"><i style="background:#61a8ff"></i><div><b>Cloudflare AI</b><span>Giám đốc học thuật & sư phạm</span></div></div>
-  <div class="director-card"><i style="background:#4dd6c2"></i><div><b>OpenRouter</b><span>Giám đốc sáng tạo & thiết kế</span></div></div>
- </div>
- <div class="company-org-actions"><div><b>Công ty AI tự vận hành</b><p>Gemini CEO tự điều phối 4 giám đốc, phê duyệt cơ cấu và cập nhật đội ngũ. Không cần thao tác tổ chức thủ công.</p></div></div><p class="company-footnote" id="org-status" role="status">Đang khởi động ban điều hành AI...</p>
- <p class="company-footnote">Gemini giữ quyền CEO: mọi đề xuất lập phòng ban mới, tạo Agent hoặc mở rộng đội ngũ đều phải được Gemini thẩm định và phê duyệt trước khi đưa vào cơ cấu công ty.</p>
+ <div class="workflow-live" id="workflow-live" hidden><span class="pulse"></span><strong>Đội ngũ đang làm việc</strong><div id="workflow-live-text">Các phòng ban đang nhận nhiệm vụ.</div></div>\n
 </section>
 <section class="panel"><form id="create-form">
 <div class="field"><label for="request">Yêu cầu tạo slide <span class="required">*</span></label><textarea id="request" required maxlength="4000" placeholder="Ví dụ: Tạo bài giảng sinh động về vòng tuần hoàn của nước, có ví dụ thực tế và câu hỏi tương tác cuối bài..."></textarea><div class="hint">Đây là thông tin bắt buộc. Càng mô tả rõ, kết quả càng sát nhu cầu.</div></div>
@@ -157,6 +149,7 @@ const defaultCompany={
 };
 function renderCompanyDetail(title,description,departments=[]){
  const box=document.querySelector('#company-detail');
+ if(!box)return;
  box.innerHTML='';
  const kicker=document.createElement('span');kicker.className='detail-kicker';kicker.textContent='CƠ CẤU TỔ CHỨC';
  const h=document.createElement('h3');h.textContent=title;
