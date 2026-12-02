@@ -52,3 +52,42 @@ Only `request` is required. The other fields are optional. The response contains
 ## Canva integration status
 
 The current MVP prepares structured slide content and opens Canva. It does **not** yet create a Canva design automatically. Direct Canva creation requires a separately configured Canva Connect integration and its OAuth credentials/permissions.
+
+
+## Canva Connect integration (2026-12-02)
+
+The Worker now includes a backend OAuth 2.0 Authorization Code + PKCE flow and Canva design-generation routes.
+
+### Cloudflare configuration
+- KV namespace binding: `CANVA_SESSIONS`
+- Secret binding: `SESSION_SECRET` (generated and stored in Cloudflare)
+- Required Canva secrets still to be added after creating the Canva Developer app:
+  - `CANVA_CLIENT_ID`
+  - `CANVA_CLIENT_SECRET`
+
+### Canva Developer app setup
+Register this exact OAuth redirect URL in the Canva Developer Portal:
+
+```
+https://ai-slide-studio.h9w2p65myd.workers.dev/api/canva/callback
+```
+
+Enable the `design:content:write` scope. The app uses a public/private user OAuth flow (PKCE), not service-app credentials.
+
+After creating the app, add `CANVA_CLIENT_ID` and `CANVA_CLIENT_SECRET` as Worker secrets. Never put the client secret in browser code, GitHub, or chat.
+
+### Endpoints
+- `GET /api/canva/connect` — begin Canva OAuth
+- `GET /api/canva/callback` — validate state and exchange authorization code
+- `GET /api/canva/status` — connection status for this browser session
+- `POST /api/canva/disconnect` — disconnect this browser session
+- `POST /api/canva/generate` — request a Canva presentation from a generated slide outline
+- `GET /api/canva/jobs/:jobId` — poll Canva generation
+
+Tokens are encrypted before being stored in Cloudflare KV. The OAuth state and PKCE verifier are short-lived.
+
+### Important Canva API limitation
+The current implementation uses Canva's Design Generation API (`POST /v1/generations`) to create editable presentations from a brief and slide outline. Canva currently documents this API as **Preview** and says public integrations using it will not pass Canva's public app review. It also requires the user's `design_generation` capability and Canva AI credits. Treat this as a private/testing integration until Canva makes the API generally available or an approved stable import workflow replaces it.
+
+### Deployment status
+Backend OAuth and generation code has been uploaded to the Cloudflare Worker and a deployment was created. End-to-end Canva authorization cannot be completed until the Developer app is created and its client credentials are configured. The browser UI exposes the connect and generate actions through the Worker HTML response.
