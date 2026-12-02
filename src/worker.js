@@ -56,6 +56,18 @@ function extractChatText(payload) {
   if (Array.isArray(value)) return value.map((x) => x.text || "").join("").trim();
   return "";
 }
+async function callGeminiWithRetry(prompt, env) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await callGemini(prompt, env);
+    } catch (error) {
+      if (!String(error?.message || "").startsWith("Gemini_API_ERROR_503") || attempt === 2) throw error;
+      const delay = 1000 * (2 ** attempt) + Math.floor(Math.random() * 350);
+      console.warn("Gemini temporarily unavailable; retrying:", { attempt: attempt + 1, delay });
+      await new Promise(resolve => setTimeout(resolve, delay));
+    }
+  }
+}
 async function callGemini(prompt, env) {
   if (!env.GEMINI_API_KEY) throw new Error("PROVIDER_NOT_CONFIGURED:Gemini");
   const model = cleanField(env.GEMINI_MODEL, 100) || "gemini-3.5-flash-lite";
@@ -156,10 +168,17 @@ async function generateTeamDeck({ requestText, subject, level, grade, env }) {
       name: dep.name, agents: (dep.agents || []).map(agent => agent.role)
     }))
   }));
-  const directionRaw = await callGemini(
-    "Bạn là Gemini, CEO kiêm điều phối trưởng của AI Slide Studio. Phân tích yêu cầu và giao nhiệm vụ cho 3 giám đốc: Groq nghiên cứu kiến thức, Cloudflare Workers AI biên tập sư phạm, OpenRouter phản biện sáng tạo. Hãy chọn đúng phòng ban và Agent đã được duyệt trong cơ cấu; không tự bịa tên nhân sự. Mỗi giám đốc có thể giao từ 1 đến 3 nhiệm vụ cho các phòng ban/Agent khác nhau trong khối, chỉ chọn những vị trí thực sự cần. Xác định phòng ban nào cần phối hợp trực tiếp với phòng ban nào. Đề xuất cấu trúc bài học và tiêu chí chất lượng. Chưa tạo slide cuối cùng. Chỉ trả JSON hợp lệ dạng {summary:string,assignments:[{directorId:string,departmentName:string,agentRole:string,task:string,collaboratesWith:string[]}]}. directorId chỉ được là groq, cloudflare hoặc openrouter.\nCƠ CẤU NHÂN SỰ ĐÃ DUYỆT:\n" + JSON.stringify(allWorkforce) + "\n\n" + brief,
-    env
-  );
+  let directionRaw;
+  try {
+    directionRaw = await callGeminiWithRetry(
+    "Bạn là Gemini, CEO kiêm điều phối trưởng của AI Slide Studio. Phân tích yêu cầu và giao nhiệm vụ cho 3 giám đốc: Groq nghiên cứu kiến thức, Cloudflare Workers AI biên tập sư phạm, OpenRouter phản biện sáng tạo. Hãy chọn đúng phòng ban và Agent đã được duyệt trong cơ cấu; không tự bịa tên nhân sự. Mỗi giám đốc có thể giao từ 1 đến 3 nhiệm vụ cho các phòng ban/Agent khác nhau trong khối, chỉ chọn những vị trí thực sự cần. Xác định phòng ban nào cần phối hợp trực tiếp với phòng ban nào. Đề xuất cấu trúc bài học và tiêu chí chất lượng. Chưa tạo slide cuối cùng. Chỉ trả JSON hợp lệ dạng {summary:string,assignments:[{directorId:string,departmentName:string,agentRole:string,task:string,collaboratesWith:string[]}]}. directorId chỉ được là groq, cloudflare hoặc openrouter.\nCƠ CẤU NHÂN SỰ ĐÃ DUYỆT:\n" + JSON.stringify(allWorkforce) + "\n\n" + brief,,
+      env
+    );
+  } catch (error) {
+    if (!String(error?.message || "").startsWith("Gemini_API_ERROR_503")) throw error;
+    console.warn("Gemini CEO planning unavailable; using a lightweight default plan:", error.message);
+    directionRaw = JSON.stringify({ summary: "Gemini đang tạm quá tải; hệ thống dùng phương án điều phối dự phòng để các nhóm chuyên môn vẫn làm việc.", assignments: [] });
+  }
   let direction = directionRaw;
   let directionPlan = null;
   try { directionPlan = parseModelJson(directionRaw); direction = JSON.stringify(directionPlan); } catch {}
@@ -200,7 +219,14 @@ async function generateTeamDeck({ requestText, subject, level, grade, env }) {
     "\n\nGROQ – NGHIÊN CỨU:\n" + groqWork +
     "\n\nCLOUDFLARE – SƯ PHẠM:\n" + pedagogyWork +
     "\n\nOPENROUTER – SÁNG TẠO/PHẢN BIỆN:\n" + creativeWork;
-  const rawDeck = await callGemini(finalPrompt, env);
+  let rawDeck;
+  try {
+    rawDeck = await callGeminiWithRetry(finalPrompt, env);
+  } catch (error) {
+    if (!String(error?.message || "").startsWith("Gemini_API_ERROR_503")) throw error;
+    console.warn("Gemini final synthesis unavailable; Groq is providing the emergency final deck:", error.message);
+    rawDeck = await callGroq(finalPrompt.replace("Bạn là Gemini, CEO kiêm người chịu trách nhiệm cuối cùng về chất lượng.", "Bạn là chuyên gia tổng hợp dự phòng của AI Slide Studio. Hãy tổng hợp và chịu trách nhiệm tạo bộ slide hoàn chỉnh."), env);
+  }
   const deck = normalizeDeck(parseModelJson(rawDeck));
   const plannedAssignments = Array.isArray(directionPlan?.assignments) ? directionPlan.assignments : [];
   const workAssignments = (organization?.directors || []).flatMap((director) => {
