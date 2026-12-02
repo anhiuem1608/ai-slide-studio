@@ -458,6 +458,7 @@ async function loadCompanyBuilding(){
    const agents=assignments.filter(a=>a.directorId!=='gemini').map(a=>({assignment:a,actor:findAgentActor(a)})).filter(x=>x.actor);
    renderCompanyDetail('Các phòng ban đang nhận nhiệm vụ',assignments.map(a=>a.directorName+' · '+a.departmentName+' · '+a.agentRole+': '+a.task).join(' | '));
    // Each assigned Agent walks to its named collaborator (if Gemini requested one), returns through the same corridor, then reports to its own director.
+   // First complete all requested Agent-to-Agent meetings while every collaborator is still at its workstation.
    for(const item of agents){
     const collaboratorId=(item.assignment.collaboratesWith||[]).find(id=>id!==item.assignment.directorId&&agents.some(other=>other.assignment.directorId===id));
     if(collaboratorId){
@@ -466,15 +467,26 @@ async function loadCompanyBuilding(){
      await walkActor(item.actor,route);
      await walkActor(item.actor,route.slice(0,-1).reverse());
     }
+   }
+   // Each Agent returns to its own director for review only after the collaboration phase is complete.
+   for(const item of agents){
     const director=directors[item.assignment.directorId];
     if(director)await walkActor(item.actor,routeToDirector(item.actor,director));
    }
-   // Directors with a cross-team dependency meet the relevant director before presenting to Gemini CEO.
+   // Directors visit any required partner, return to their own office, then report to Gemini CEO.
    for(const item of agents){
     const source=directors[item.assignment.directorId];
     const otherId=(item.assignment.collaboratesWith||[]).find(id=>directors[id]&&id!==item.assignment.directorId);
-    if(source&&otherId)await walkActor(source,routeDirectorToDirector(source,directors[otherId]));
-    if(source&&directors.gemini&&source!==directors.gemini)await walkActor(source,routeDirectorToDirector(source,directors.gemini));
+    if(source&&otherId){
+     const meeting=routeDirectorToDirector(source,directors[otherId]);
+     await walkActor(source,meeting);
+     await walkActor(source,meeting.slice(0,-1).reverse());
+    }
+    if(source&&directors.gemini&&source!==directors.gemini){
+     const report=routeDirectorToDirector(source,directors.gemini);
+     await walkActor(source,report);
+     await walkActor(source,report.slice(0,-1).reverse());
+    }
    }
    departmentJobIndicators.forEach(item=>item.group.visible=false);
    renderCompanyDetail('CEO Gemini đang duyệt kết quả','Các Agent đã báo cáo giám đốc phụ trách. Các giám đốc đã trình kết quả tới CEO Gemini để kiểm định cuối cùng.');
