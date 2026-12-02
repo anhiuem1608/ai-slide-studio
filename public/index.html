@@ -254,8 +254,24 @@ async function loadCompanyBuilding(){
    pickables.length=0;
    directorData.forEach((d,index)=>{
     const zone=zones[index],color=d.color||[0x9c8cff,0xf4a261,0x61a8ff,0x4dd6c2][index];
-    const officeZ=zone.z+(index<2?1.72:-1.72);const title=makeText(d.name,color);title.position.set(zone.x,1.78,officeZ-.62);organizationLayer.add(title);
-    // Director's own larger desk and recognizable human figure.
+    const officeZ=zone.z+(index<2?1.72:-1.72);
+    // A private, enclosed glass-walled office for each director, physically separated from Agent work areas.
+    const officeFloor=cube(organizationLayer,zone.x,.035,officeZ,2.65,.07,2.05,mat(0x354666,.45,.38));
+    const officeGlass=mat(color,.35,.2,true,.24),officeFrame=mat(0x8294bd,.65,.25);
+    const wallY=.72,wallH=1.42,wallT=.07;
+    cube(organizationLayer,zone.x,wallY,officeZ-.99,2.65,wallH,wallT,officeGlass);
+    cube(organizationLayer,zone.x-1.29,wallY,officeZ,wallT,wallH,1.98,officeGlass);
+    cube(organizationLayer,zone.x+1.29,wallY,officeZ,wallT,wallH,1.98,officeGlass);
+    // Front wall has a clear doorway; its direction faces the department corridor.
+    const frontZ=officeZ+(index<2?.99:-.99);
+    cube(organizationLayer,zone.x-.91,wallY,frontZ,.83,wallH,wallT,officeGlass);
+    cube(organizationLayer,zone.x+.91,wallY,frontZ,.83,wallH,wallT,officeGlass);
+    cube(organizationLayer,zone.x,1.39,frontZ,.98,.07,wallT,officeFrame);
+    for(const px of [zone.x-1.29,zone.x+1.29]){
+     cube(organizationLayer,px,1.43,officeZ,.09,.09,2.05,officeFrame);
+    }
+    const title=makeText(d.name,color);title.position.set(zone.x,1.78,officeZ+(index<2?-.68:.68));if(index>=2)title.rotation.y=Math.PI;organizationLayer.add(title);
+    // Director's own larger desk and recognizable human figure, entirely inside the private office.
     cube(organizationLayer,zone.x,.34,officeZ,1.5,.12,.62,mat(0x354666,.6,.32));
     cube(organizationLayer,zone.x,.68,officeZ-.2,.52,.4,.06,mat(0x26324d,.55,.28));
     cube(organizationLayer,zone.x,.69,officeZ-.17,.42,.29,.02,mat(color,.35,.2,true,.78));
