@@ -45,6 +45,16 @@ footer{margin-top:28px;color:#626d89;font-size:12px;text-align:center}
 .ai-showcase{margin:24px 0 28px;padding:18px 18px 16px;background:radial-gradient(ellipse at 50% 0%,#29244b 0%,#171b2d 58%,#111523 100%);border:1px solid #343452;border-radius:22px;overflow:hidden;color:#f4f2ff;box-shadow:0 20px 55px #0005,inset 0 1px #ffffff0c}
 .ai-showcase-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .ai-showcase h2{font-size:17px;margin:0;color:#f5f2ff}
+.ai-model-tag{font-size:11px;color:#aaa3d5;letter-spacing:.12em;font-weight:750}
+.team-panel{margin-top:18px;padding:16px;border:1px solid #343d59;border-radius:15px;background:linear-gradient(145deg,#171d31,#111726)}
+.team-panel label{color:#e9e8ff}
+.team-list{font-size:14px;line-height:1.9;color:#cbd2e8}
+.team-list b{color:#f5f3ff}
+.team-panel .hint{color:#9ba6c5}
+.actions .status{color:#aeb8d4}
+.output-actions button{min-height:44px}
+.slide{transition:border-color .2s,transform .2s}
+.slide:hover{border-color:#655c9c;transform:translateY(-1px)}
 .ai-showcase p{font-size:12px;color:#a8b0ca;margin:5px 0 0}
 .ai-stage{height:220px;position:relative;margin-top:8px}
 .ai-stage canvas{width:100%;height:100%;display:block}
@@ -54,10 +64,6 @@ footer{margin-top:28px;color:#626d89;font-size:12px;text-align:center}
 .ai-legend-item span{color:#a0aac8;font-size:11px}
 .ai-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;box-shadow:0 0 10px currentColor}
 .ai-fallback{display:flex;align-items:center;justify-content:center;height:100%;color:#aeb8d5;font-size:13px;text-align:center;padding:20px}
-#create-form>.field[style]{background:#11182a!important;border:1px solid #303953!important;border-radius:15px!important}
-#create-form>.field[style] label{color:#e7e9fb}
-#create-form>.field[style] div{color:#c0c8df}
-#create-form>.field[style] .hint{color:#8792b1}
 #provider-hint{color:#a8b4d2!important}
 .status a{color:#b8aaff}
 @media(max-width:680px){
@@ -74,7 +80,7 @@ footer{margin-top:28px;color:#626d89;font-size:12px;text-align:center}
 <header><div class="logo">S</div><div><div class="brand">AI Slide Studio</div><div class="sub">Trợ lý thiết kế bài giảng bằng AI</div></div></header>
 <section class="hero"><div class="eyebrow">Từ ý tưởng đến bài giảng</div><h1>Tạo bộ slide học tập<br>trong vài phút.</h1><p>Mô tả điều bạn cần. AI sẽ xây dựng dàn ý slide rõ ràng, phù hợp với người học và sẵn sàng đưa vào Canva.</p></section>
 <section class="ai-showcase" aria-label="Mô hình 3D đội ngũ AI">
- <div class="ai-showcase-head"><div><h2>Đội ngũ AI Studio</h2><p>Bốn cộng sự AI cùng phối hợp tạo nên bài giảng của bạn.</p></div><span style="font-size:11px;color:#7d789d">MÔ HÌNH 3D TƯƠNG TÁC</span></div>
+ <div class="ai-showcase-head"><div><h2>Đội ngũ AI Studio</h2><p>Bốn cộng sự AI cùng phối hợp tạo nên bài giảng của bạn.</p></div><span class="ai-model-tag">MÔ HÌNH 3D TƯƠNG TÁC</span></div>
  <div class="ai-stage" id="ai-stage"><div class="ai-fallback">Đang tải mô hình 3D của đội ngũ AI…</div></div>
  <div class="ai-legend">
   <div class="ai-legend-item"><b><i class="ai-dot" style="background:#8b82ff"></i>Gemini</b><span>CEO · Điều phối</span></div>
@@ -90,7 +96,7 @@ footer{margin-top:28px;color:#626d89;font-size:12px;text-align:center}
 <div class="field"><label for="level">Cấp học</label><select id="level"><option value="">Không bắt buộc</option><option>Tiểu học</option><option>THCS</option><option>THPT</option><option>Đại học</option><option>Khác</option></select></div>
 <div class="field"><label for="grade">Lớp</label><input id="grade" placeholder="Ví dụ: Lớp 6"></div>
 </div>
-<div class="field" style="margin-top:18px;padding:15px;border:1px solid #e5e9f2;border-radius:13px;background:#fafaff"><label>Đội ngũ AI phối hợp</label><div style="font-size:14px;line-height:1.8">👑 <b>Gemini</b> – CEO AI, điều phối và hoàn thiện slide<br>🔎 <b>Groq</b> – Nghiên cứu kiến thức và ví dụ<br>🎓 <b>Cloudflare Workers AI</b> – Biên tập sư phạm, phù hợp cấp học<br>💡 <b>OpenRouter</b> – Sáng tạo, phản biện và hoạt động tương tác</div><div class="hint" id="provider-hint">Đang kiểm tra trạng thái API của cả 4 AI...</div></div>
+<div class="field team-panel"><label>Đội ngũ AI phối hợp</label><div class="team-list">👑 <b>Gemini</b> – CEO AI, điều phối và hoàn thiện slide<br>🔎 <b>Groq</b> – Nghiên cứu kiến thức và ví dụ<br>🎓 <b>Cloudflare Workers AI</b> – Biên tập sư phạm, phù hợp cấp học<br>💡 <b>OpenRouter</b> – Sáng tạo, phản biện và hoạt động tương tác</div><div class="hint" id="provider-hint">Đang kiểm tra trạng thái API của cả 4 AI...</div></div>
 <div class="actions"><button id="submit" type="submit">✨ Tạo nội dung slide</button><span class="status" id="status" role="status">Chưa cần đăng nhập.</span></div>
 </form></section>
 <section class="panel output" id="output" aria-live="polite"><h2 id="deck-title">Bộ slide của bạn</h2><div id="slides"></div><div class="output-actions"><button class="secondary" id="copy" type="button">Sao chép toàn bộ nội dung</button><button type="button" id="canva">Tạo thiết kế trên Canva</button><button class="secondary" type="button" id="canva-connect">Kết nối Canva</button></div><p class="hint">Tạo thiết kế trực tiếp cần kết nối ứng dụng Canva và tài khoản Canva có quyền Design Generation. Khi chưa cấu hình ứng dụng, bạn vẫn có thể xem và sao chép nội dung slide.</p></section>
