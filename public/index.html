@@ -254,27 +254,27 @@ async function loadCompanyBuilding(){
    pickables.length=0;
    directorData.forEach((d,index)=>{
     const zone=zones[index],color=d.color||[0x9c8cff,0xf4a261,0x61a8ff,0x4dd6c2][index];
-    const title=makeText(d.name,color);title.position.set(zone.x,1.78,zone.z-2.0);organizationLayer.add(title);
+    const officeZ=zone.z+(index<2?1.72:-1.72);const title=makeText(d.name,color);title.position.set(zone.x,1.78,officeZ-.62);organizationLayer.add(title);
     // Director's own larger desk and recognizable human figure.
-    cube(organizationLayer,zone.x,.34,zone.z-1.68,1.5,.12,.62,mat(0x354666,.6,.32));
-    cube(organizationLayer,zone.x,.68,zone.z-1.88,.52,.4,.06,mat(0x26324d,.55,.28));
-    cube(organizationLayer,zone.x,.69,zone.z-1.85,.42,.29,.02,mat(color,.35,.2,true,.78));
-    makeEmployee(organizationLayer,zone.x,zone.z-1.22,color,d.title,d,{name:'Văn phòng giám đốc',mission:d.mission}, {role:d.title,task:d.mission},true);
-    const directorHit=cube(organizationLayer,zone.x,.2,zone.z-1.55,1.8,.08,1.25,mat(color,.2,.4,true,.02));
+    cube(organizationLayer,zone.x,.34,officeZ,1.5,.12,.62,mat(0x354666,.6,.32));
+    cube(organizationLayer,zone.x,.68,officeZ-.2,.52,.4,.06,mat(0x26324d,.55,.28));
+    cube(organizationLayer,zone.x,.69,officeZ-.17,.42,.29,.02,mat(color,.35,.2,true,.78));
+    makeEmployee(organizationLayer,zone.x,officeZ+.48,color,d.title,d,{name:'Văn phòng giám đốc',mission:d.mission}, {role:d.title,task:d.mission},true);
+    const directorHit=cube(organizationLayer,zone.x,.2,officeZ,1.8,.08,1.25,mat(color,.2,.4,true,.02));
     directorHit.userData={kind:'director',director:d};pickables.push(directorHit);
     const departments=Array.isArray(d.departments)?d.departments.slice(0,6):[];
     departments.forEach((dep,room)=>{
      // Six clearly separated department rooms arranged in two columns by three rows.
      const col=room%2,row=Math.floor(room/2);
      const x=zone.x+(col===0?-1.35:1.35);
-     const z=zone.z-.45+(row-1)*1.28;
+     const z=zone.z+(row-1)*1.1+(index<2?.35:-.35);
      const roomBase=cube(organizationLayer,x,.075,z,2.48,.08,1.2,mat(0x34435e,.28,.55));
      cube(organizationLayer,x,.15,z-.51,2.42,.07,.055,mat(color,.25,.4,true,.72));
      const sign=makeRoomText(dep.name,color);sign.position.set(x,1.08,z-.52);if(index>=2)sign.rotation.y=Math.PI;organizationLayer.add(sign);
      const agents=Array.isArray(dep.agents)?dep.agents.slice(0,4):[];
      agents.forEach((agent,agentIndex)=>{
       const sx=x+(agentIndex%2===0?-.62:.62);
-      const sz=z+(agentIndex<2?-.12:.39);
+      const sz=z+(agentIndex<2?-.23:.22);
       makeWorkstation(organizationLayer,sx,sz,color,agent.role,d,dep,agent);
      });
      const hit=cube(organizationLayer,x,.14,z,2.45,.06,1.18,mat(color,.2,.4,true,.015));
