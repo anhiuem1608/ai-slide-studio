@@ -186,14 +186,57 @@ async function loadCompanyBuilding(){
   const mat=(color,metalness=.35,roughness=.35,transparent=false,opacity=1)=>new THREE.MeshStandardMaterial({color,metalness,roughness,transparent,opacity,side:THREE.DoubleSide});
   function cube(parent,x,y,z,sx,sy,sz,material){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);parent.add(m);return m;}
   const glass=mat(0x7e9bd0,.35,.18,true,.14),edge=mat(0x53658c,.7,.24),floorMat=mat(0x283754,.55,.3);
-  // A large, single-floor headquarters with four separate office wings.
+  const exteriorWall=mat(0x66748b,.08,.92),windowGlass=mat(0x8fc5e8,.22,.18,true,.58),windowFrame=mat(0x25344d,.65,.28);
+  // A large, single-floor headquarters with a solid exterior facade, inset-style windows and landscaped edges.
   cube(building,0,0,0,23.8,.3,19.2,mat(0x283653,.55,.35));
   cube(building,0,.18,-9.55,23.7,.08,.12,edge);
   cube(building,0,.18,9.55,23.7,.08,.12,edge);
   cube(building,-11.82,.18,0,.12,.08,19.0,edge);cube(building,11.82,.18,0,.12,.08,19.0,edge);
-  cube(building,-11.85,.85,0,.08,1.35,18.9,glass);cube(building,11.85,.85,0,.08,1.35,18.9,glass);
-  cube(building,0,.85,-9.58,23.7,1.35,.08,glass);
-  cube(building,0,.85,9.58,23.7,1.35,.08,glass);
+  // Opaque masonry walls: glass is used only for individual windows, never as the full facade.
+  cube(building,-11.85,.85,0,.22,1.35,18.9,exteriorWall);cube(building,11.85,.85,0,.22,1.35,18.9,exteriorWall);
+  cube(building,0,.85,-9.58,23.7,1.35,.22,exteriorWall);
+  cube(building,0,.85,9.58,23.7,1.35,.22,exteriorWall);
+  function addFacadeWindow(x,y,z,w,h,depth,side='front'){
+   const pane=cube(building,x,y,z,w,h,depth,windowGlass);
+   const frameDepth=Math.max(.08,depth*1.8);
+   cube(building,x-w/2-.045,y,z,.09,h+.12,frameDepth,windowFrame);
+   cube(building,x+w/2+.045,y,z,.09,h+.12,frameDepth,windowFrame);
+   cube(building,x,y-h/2-.045,z,w+.18,.09,frameDepth,windowFrame);
+   cube(building,x,y+h/2+.045,z,w+.18,.09,frameDepth,windowFrame);
+   cube(building,x,y,z,w*.035,h,frameDepth*1.05,windowFrame);
+   cube(building,x,y,z,w,h*.045,frameDepth*1.05,windowFrame);
+   return pane;
+  }
+  // Repeated framed windows on all four exterior sides.
+  for(const x of [-8.8,-5.3,-1.8,1.8,5.3,8.8]){
+   addFacadeWindow(x,.98,-9.71,1.65,.78,.07);
+   addFacadeWindow(x,.98,9.71,1.65,.78,.07);
+  }
+  for(const z of [-7.1,-3.55,0,3.55,7.1]){
+   addFacadeWindow(-11.98,.98,z,1.55,.78,.07);
+   addFacadeWindow(11.98,.98,z,1.55,.78,.07);
+  }
+  // Low landscaped planters, leafy shrubs and small ornamental trees along the facade.
+  const planterMat=mat(0x3b465b,.15,.8),soilMat=mat(0x29251f,.05,1),leafMat=mat(0x397d61,.05,.82),leafLight=mat(0x62a879,.05,.8),trunkMat=mat(0x76543c,.05,.95);
+  function addPlanter(x,z,scale=1){
+   cube(building,x,.22,z,1.5*scale,.38*scale,.68*scale,planterMat);
+   cube(building,x,.425*scale,z,1.34*scale,.035*scale,.55*scale,soilMat);
+   for(let n=0;n<4;n++){
+    const px=x+(n-1.5)*.27*scale;
+    const leaf=new THREE.Mesh(new THREE.SphereGeometry(.22*scale,10,8),n%2?leafMat:leafLight);
+    leaf.position.set(px,.68*scale,z);leaf.scale.set(.8,1.25,.8);building.add(leaf);
+   }
+  }
+  function addOrnamentalTree(x,z,scale=1){
+   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.055*scale,.09*scale,.72*scale,8),trunkMat);trunk.position.set(x,.56*scale,z);building.add(trunk);
+   for(const [dx,dy,dz,r] of [[0,1.05,0,.38],[-.2,.9,.05,.25],[.2,.92,-.04,.27]]){
+    const crown=new THREE.Mesh(new THREE.SphereGeometry(r*scale,10,8),leafMat);crown.position.set(x+dx*scale,dy*scale,z+dz*scale);building.add(crown);
+   }
+  }
+  for(const x of [-9.2,-4.6,0,4.6,9.2]){addPlanter(x,-10.35,.9);addPlanter(x,10.35,.9);}
+  for(const z of [-7.3,-2.4,2.4,7.3]){addPlanter(-12.75,z,.85);addPlanter(12.75,z,.85);}
+  addOrnamentalTree(-10.9,-10.5,1.05);addOrnamentalTree(10.9,-10.5,1.05);
+  addOrnamentalTree(-10.9,10.5,1.05);addOrnamentalTree(10.9,10.5,1.05);
   // Shared meeting atrium, in the middle of the four director offices.
   const hub=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.35,.22,48),mat(0x8c7cff,.6,.25));hub.position.set(0,.32,.65);building.add(hub);
   const hubRing=new THREE.Mesh(new THREE.TorusGeometry(1.05,.045,8,64),new THREE.MeshBasicMaterial({color:0xc1b6ff}));hubRing.rotation.x=Math.PI/2;hubRing.position.set(0,.48,.65);building.add(hubRing);
