@@ -345,6 +345,7 @@ async function loadCompanyBuilding(){
     // Solid front wall keeps a clear doorway facing the department corridor.
     const frontZ=officeZ+(index<2?.99:-.99);
     cube(organizationLayer,zone.x+2.175,.215,frontZ+(index<2?.35:-.35),4.35,.025,.58,corridorMat);
+    cube(organizationLayer,zone.x-2.175,.215,frontZ+(index<2?.35:-.35),4.35,.025,.58,corridorMat);
     cube(organizationLayer,zone.x-.91,wallY,frontZ,.83,wallH,wallT,officeWall);
     cube(organizationLayer,zone.x+.91,wallY,frontZ,.83,wallH,wallT,officeWall);
     cube(organizationLayer,zone.x,1.39,frontZ,.98,.07,wallT,officeFrame);
