@@ -181,7 +181,7 @@ async function loadCompanyBuilding(){
   const grid=new THREE.GridHelper(22,22,0x38466d,0x26334f);grid.position.y=-.1;scene.add(grid);
   const building=new THREE.Group();scene.add(building);
   const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),pickables=[],floorGroups={};
-  const directorData=defaultCompany.directors;
+  let directorData=defaultCompany.directors;
   const mat=(color,metalness=.35,roughness=.35,transparent=false,opacity=1)=>new THREE.MeshStandardMaterial({color,metalness,roughness,transparent,opacity,side:THREE.DoubleSide});
   function cube(parent,x,y,z,sx,sy,sz,material){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);parent.add(m);return m;}
   const dark=mat(0x17223a,.55,.3),glass=mat(0x7e9bd0,.35,.18,true,.13),edge=mat(0x53658c,.7,.24),floorMat=mat(0x283754,.55,.3);
@@ -232,12 +232,13 @@ async function loadCompanyBuilding(){
   document.querySelector('#view-reset').onclick=()=>{camera.position.set(12,9,14);controls.target.set(0,4.1,0);controls.update();};
   let raf=0;function animate(){raf=requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}animate();
   const observer=new ResizeObserver(()=>{const nw=Math.max(stage.clientWidth,320),nh=stage.clientHeight||520;camera.aspect=nw/nh;camera.updateProjectionMatrix();renderer.setSize(nw,nh);});observer.observe(stage);
-  companySceneApi={focusFloor,scene,renderer,camera,controls};
+  companySceneApi={focusFloor,scene,renderer,camera,controls,setDirectors:(list)=>{directorData=list.map(d=>({...defaultCompany.directors.find(x=>x.id===d.id),...d}));}};
   renderCompanyDetail('Toàn bộ trụ sở','Công ty gồm 4 khối điều hành. Kéo để xoay, chụm hai ngón tay để thu phóng và chọn tầng để xem chi tiết.');
  }catch(error){stage.innerHTML='<div class="ai-fallback">Không tải được mô hình trụ sở 3D. Sơ đồ tổ chức vẫn có thể xem bên dưới.</div>';console.warn('3D company building unavailable',error);}
 }
 loadCompanyBuilding();
 function renderDirectorStructure(directors){
+ companySceneApi?.setDirectors(directors);
  const byId=Object.fromEntries(directors.map(d=>[d.id,d]));
  const floors=document.querySelectorAll('.floor-chip');
  floors.forEach(btn=>{if(btn.dataset.floor!=='all'){const d=byId[({4:'gemini',3:'groq',2:'cloudflare',1:'openrouter'})[btn.dataset.floor]];if(d)btn.textContent='Tầng '+btn.dataset.floor+' · '+d.name;}});
