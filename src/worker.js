@@ -327,7 +327,7 @@ export default {
       try {
         if (teamMode) {
           const result = await generateTeamDeck({ requestText, subject, level, grade, env });
-          return json({ ...result.deck, mode: "team", team: result.team });
+          return json({ ...result.deck, mode: "team", team: result.team, workAssignments: result.workAssignments });
         }
         const provider = cleanField(input.provider, 20).toLowerCase() || "gemini";
         if (!["gemini", "groq", "cloudflare", "openrouter"].includes(provider)) return json({ error: "Nhà cung cấp AI không hợp lệ." }, 400);
