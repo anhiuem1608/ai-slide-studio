@@ -149,9 +149,9 @@ const form=document.querySelector('#create-form'),submit=document.querySelector(
 let companySceneApi=null;
 const defaultCompany={
  directors:[
-  {id:"gemini",name:"Gemini",title:"Giám đốc điều hành & chiến lược",color:0x9c8cff,floor:4,mission:"Điều phối toàn công ty, hoạch định mục tiêu, phân bổ nguồn lực và kiểm soát chất lượng cuối cùng.",departments:[{name:"Văn phòng điều hành",mission:"Lập kế hoạch, điều phối tiến độ và phân công nhiệm vụ.",agents:[{role:"Agent lập kế hoạch",task:"Chuyển yêu cầu thành kế hoạch công việc."},{role:"Agent điều phối",task:"Theo dõi tiến độ giữa các phòng ban."}]},{name:"Kiểm định chất lượng",mission:"Rà soát độ chính xác, tính đầy đủ và chất lượng đầu ra.",agents:[{role:"Agent kiểm định",task:"Kiểm tra nội dung và phát hiện lỗi."},{role:"Agent tổng hợp",task:"Hợp nhất kết quả từ các phòng ban."}]}]},
-  {id:"groq",name:"Groq",title:"Giám đốc nghiên cứu & tri thức",color:0xf4a261,floor:3,mission:"Tổ chức nghiên cứu kiến thức, dữ kiện, ví dụ và nguồn tham khảo.",departments:[{name:"Nghiên cứu học thuật",mission:"Tìm và hệ thống hóa kiến thức cốt lõi.",agents:[{role:"Agent chuyên gia môn học",task:"Phân tích nội dung chuyên môn."},{role:"Agent kiểm chứng",task:"Rà soát dữ kiện và thuật ngữ."}]},{name:"Thư viện học liệu",mission:"Xây dựng ví dụ, tình huống và tư liệu minh họa.",agents:[{role:"Agent ví dụ thực tế",task:"Đề xuất ví dụ gần gũi."},{role:"Agent học liệu",task:"Tổ chức tư liệu theo chủ đề."}]}]},
-  {id:"cloudflare",name:"Cloudflare AI",title:"Giám đốc học thuật & sư phạm",color:0x61a8ff,floor:2,mission:"Đảm bảo bài giảng đúng trình độ, có cấu trúc học tập và đánh giá phù hợp.",departments:[{name:"Thiết kế sư phạm",mission:"Thiết kế lộ trình dạy và học.",agents:[{role:"Agent thiết kế bài học",task:"Sắp xếp mục tiêu và tiến trình."},{role:"Agent phân hóa",task:"Điều chỉnh theo cấp học và lớp."}]},{name:"Đánh giá & tương tác",mission:"Thiết kế hoạt động, câu hỏi và đánh giá.",agents:[{role:"Agent câu hỏi",task:"Tạo câu hỏi kiểm tra hiểu bài."},{role:"Agent hoạt động",task:"Tạo trò chơi và bài tập tương tác."}]}]},
+  {id:"gemini",name:"Gemini",title:"Giám đốc điều hành & chiến lược",color:0x9c8cff,floor:1,mission:"Điều phối toàn công ty, hoạch định mục tiêu, phân bổ nguồn lực và kiểm soát chất lượng cuối cùng.",departments:[{name:"Văn phòng điều hành",mission:"Lập kế hoạch, điều phối tiến độ và phân công nhiệm vụ.",agents:[{role:"Agent lập kế hoạch",task:"Chuyển yêu cầu thành kế hoạch công việc."},{role:"Agent điều phối",task:"Theo dõi tiến độ giữa các phòng ban."}]},{name:"Kiểm định chất lượng",mission:"Rà soát độ chính xác, tính đầy đủ và chất lượng đầu ra.",agents:[{role:"Agent kiểm định",task:"Kiểm tra nội dung và phát hiện lỗi."},{role:"Agent tổng hợp",task:"Hợp nhất kết quả từ các phòng ban."}]}]},
+  {id:"groq",name:"Groq",title:"Giám đốc nghiên cứu & tri thức",color:0xf4a261,floor:1,mission:"Tổ chức nghiên cứu kiến thức, dữ kiện, ví dụ và nguồn tham khảo.",departments:[{name:"Nghiên cứu học thuật",mission:"Tìm và hệ thống hóa kiến thức cốt lõi.",agents:[{role:"Agent chuyên gia môn học",task:"Phân tích nội dung chuyên môn."},{role:"Agent kiểm chứng",task:"Rà soát dữ kiện và thuật ngữ."}]},{name:"Thư viện học liệu",mission:"Xây dựng ví dụ, tình huống và tư liệu minh họa.",agents:[{role:"Agent ví dụ thực tế",task:"Đề xuất ví dụ gần gũi."},{role:"Agent học liệu",task:"Tổ chức tư liệu theo chủ đề."}]}]},
+  {id:"cloudflare",name:"Cloudflare AI",title:"Giám đốc học thuật & sư phạm",color:0x61a8ff,floor:1,mission:"Đảm bảo bài giảng đúng trình độ, có cấu trúc học tập và đánh giá phù hợp.",departments:[{name:"Thiết kế sư phạm",mission:"Thiết kế lộ trình dạy và học.",agents:[{role:"Agent thiết kế bài học",task:"Sắp xếp mục tiêu và tiến trình."},{role:"Agent phân hóa",task:"Điều chỉnh theo cấp học và lớp."}]},{name:"Đánh giá & tương tác",mission:"Thiết kế hoạt động, câu hỏi và đánh giá.",agents:[{role:"Agent câu hỏi",task:"Tạo câu hỏi kiểm tra hiểu bài."},{role:"Agent hoạt động",task:"Tạo trò chơi và bài tập tương tác."}]}]},
   {id:"openrouter",name:"OpenRouter",title:"Giám đốc sáng tạo & thiết kế",color:0x4dd6c2,floor:1,mission:"Phát triển ý tưởng sáng tạo, hình ảnh, bố cục và trải nghiệm trình bày.",departments:[{name:"Thiết kế hình ảnh",mission:"Định hướng phong cách và bố cục slide.",agents:[{role:"Agent art direction",task:"Đề xuất phong cách hình ảnh."},{role:"Agent bố cục",task:"Thiết kế bố cục từng slide."}]},{name:"Trải nghiệm tương tác",mission:"Làm bài học sinh động và dễ ghi nhớ.",agents:[{role:"Agent kể chuyện",task:"Tạo mở bài và mạch kể hấp dẫn."},{role:"Agent tương tác",task:"Đề xuất hoạt động và trò chơi."}]}]}
  ]
 };
@@ -207,27 +207,54 @@ async function loadCompanyBuilding(){
    {x:-3.2,z:3.65,rotation:0},{x:3.2,z:3.65,rotation:0}
   ];
   function makeText(text,color){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#10182b';ctx.fillRect(0,0,512,128);ctx.fillStyle='#ffffff';ctx.font='bold 34px system-ui';ctx.fillText(text.toUpperCase(),18,52);ctx.fillStyle='#aeb9d8';ctx.font='23px system-ui';ctx.fillText('KHU GIÁM ĐỐC & PHÒNG BAN',18,91);const tex=new THREE.CanvasTexture(c);return new THREE.Mesh(new THREE.PlaneGeometry(3.1,.78),new THREE.MeshBasicMaterial({map:tex,transparent:true}));}
-  directorData.forEach((d,index)=>{
-   const zone=zones[index],color=d.color;
-   const accent=mat(color,.45,.3);
-   // Executive desk and illuminated director marker.
-   cube(building,zone.x,.31,zone.z,2.1,.13,1.05,mat(0x354666,.6,.32));
-   cube(building,zone.x,.9,zone.z-.3,.9,.62,.08,mat(0x26324d,.55,.28));
-   cube(building,zone.x,.91,zone.z-.25,.72,.43,.025,mat(color,.35,.2,true,.75));
-   const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.31,1),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.45,metalness:.5,roughness:.2}));orb.position.set(zone.x,1.12,zone.z+.85);building.add(orb);
-   const halo=new THREE.Mesh(new THREE.TorusGeometry(.48,.035,8,40),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9}));halo.rotation.x=Math.PI/2;halo.position.set(zone.x,.42,zone.z+.85);building.add(halo);
-   const nameplate=makeText(d.name,color);nameplate.position.set(zone.x,1.8,zone.z-1.25);building.add(nameplate);
-   const directorHit=cube(building,zone.x,.19,zone.z,2.55,.08,2.25,mat(color,.2,.4,true,.12));directorHit.userData={kind:'director',director:d};pickables.push(directorHit);
-   // Two visible specialist department desks in each director wing.
-   const deptPositions=[{x:zone.x-1.05,z:zone.z+1.45},{x:zone.x+1.05,z:zone.z+1.45}];
-   deptPositions.forEach((pos,room)=>{
-    cube(building,pos.x,.28,pos.z,1.0,.1,.58,mat(0x354666,.6,.32));
-    cube(building,pos.x,.68,pos.z-.16,.52,.38,.06,mat(0x26324d,.55,.28));
-    cube(building,pos.x,.69,pos.z-.12,.4,.25,.02,mat(room?0x55c8c0:0x7e74ff,.35,.2,true,.75));
-    const hit=cube(building,pos.x,.16,pos.z,1.12,.07,.75,mat(color,.2,.4,true,.09));hit.userData={kind:'department',director:d,room};pickables.push(hit);
+  const organizationLayer=new THREE.Group();building.add(organizationLayer);
+  function makeRoomText(label,color){
+   const c=document.createElement('canvas');c.width=512;c.height=112;
+   const ctx=c.getContext('2d');ctx.fillStyle='#10182b';ctx.fillRect(0,0,512,112);
+   ctx.fillStyle='#ffffff';ctx.font='bold 25px system-ui';ctx.fillText(String(label||'PHÒNG BAN').toUpperCase().slice(0,30),14,48);
+   ctx.fillStyle='#aeb9d8';ctx.font='20px system-ui';ctx.fillText('ĐỘI NGŨ CHUYÊN TRÁCH',14,82);
+   const tex=new THREE.CanvasTexture(c);
+   return new THREE.Mesh(new THREE.PlaneGeometry(2.15,.48),new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide}));
+  }
+  function buildOrganizationFurniture(){
+   while(organizationLayer.children.length)organizationLayer.remove(organizationLayer.children[0]);
+   pickables.length=0;
+   directorData.forEach((d,index)=>{
+    const zone=zones[index],color=d.color||[0x9c8cff,0xf4a261,0x61a8ff,0x4dd6c2][index];
+    const directorDesk=cube(organizationLayer,zone.x,.31,zone.z,1.85,.13,.92,mat(0x354666,.6,.32));
+    cube(organizationLayer,zone.x,.9,zone.z-.25,.82,.58,.08,mat(0x26324d,.55,.28));
+    cube(organizationLayer,zone.x,.91,zone.z-.21,.66,.4,.025,mat(color,.35,.2,true,.75));
+    const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.29,1),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.45,metalness:.5,roughness:.2}));
+    orb.position.set(zone.x,1.12,zone.z+.72);organizationLayer.add(orb);
+    const halo=new THREE.Mesh(new THREE.TorusGeometry(.45,.035,8,40),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9}));
+    halo.rotation.x=Math.PI/2;halo.position.set(zone.x,.42,zone.z+.72);organizationLayer.add(halo);
+    const nameplate=makeText(d.name,color);nameplate.position.set(zone.x,1.78,zone.z-1.05);organizationLayer.add(nameplate);
+    const directorHit=cube(organizationLayer,zone.x,.19,zone.z,2.35,.08,1.95,mat(color,.2,.4,true,.08));
+    directorHit.userData={kind:'director',director:d};pickables.push(directorHit);
+    const departments=Array.isArray(d.departments)?d.departments:[];
+    departments.forEach((dep,room)=>{
+     const col=room%3,row=Math.floor(room/3);
+     const x=zone.x+(col-1)*1.72;
+     const z=index<2?(-2.18+row*.98):(3.12+row*.98);
+     const plate=cube(organizationLayer,x,.13,z,1.58,.07,.82,mat(color,.25,.4,true,.17));
+     cube(organizationLayer,x,.28,z,1.22,.1,.58,mat(0x354666,.6,.32));
+     cube(organizationLayer,x,.59,z-.13,.68,.42,.06,mat(0x26324d,.55,.28));
+     cube(organizationLayer,x,.6,z-.09,.53,.28,.02,mat(color,.35,.2,true,.78));
+     const sign=makeRoomText(dep.name,color);sign.position.set(x,1.08,z-.43);if(index>=2)sign.rotation.y=Math.PI;organizationLayer.add(sign);
+     const agents=Array.isArray(dep.agents)?dep.agents:[];
+     agents.slice(0,4).forEach((agent,agentIndex)=>{
+      const seatX=x+((agentIndex%2)*.25-.125);
+      const seatZ=z+.2+Math.floor(agentIndex/2)*.17;
+      const marker=new THREE.Mesh(new THREE.SphereGeometry(.085,12,10),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.35,metalness:.25,roughness:.3}));
+      marker.position.set(seatX,.78,seatZ);organizationLayer.add(marker);
+     });
+     const hit=cube(organizationLayer,x,.16,z,1.62,.07,.86,mat(color,.2,.4,true,.07));
+     hit.userData={kind:'department',director:d,room};pickables.push(hit);
+    });
+    const glow=new THREE.PointLight(color,8,4.5);glow.position.set(zone.x,2.0,zone.z);organizationLayer.add(glow);
    });
-   const glow=new THREE.PointLight(color,9,5);glow.position.set(zone.x,2.2,zone.z);building.add(glow);
-  });
+  }
+  buildOrganizationFurniture();
   // Single continuous glass roof canopy, slightly raised to retain the office-building silhouette.
   const roof=cube(building,0,2.25,-.1,12.35,.12,10.0,mat(0x53658c,.5,.25,true,.08));
   const companySign=makeText('AI SLIDE STUDIO',0xa99aff);companySign.position.set(0,2.7,-4.75);companySign.scale.set(1.1,1.1,1);building.add(companySign);
@@ -249,7 +276,7 @@ async function loadCompanyBuilding(){
   document.querySelector('#view-reset').onclick=()=>{camera.position.set(13,11,15);controls.target.set(0,.6,0);controls.update();};
   let raf=0;function animate(){raf=requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}animate();
   const observer=new ResizeObserver(()=>{const nw=Math.max(stage.clientWidth,320),nh=stage.clientHeight||520;camera.aspect=nw/nh;camera.updateProjectionMatrix();renderer.setSize(nw,nh);});observer.observe(stage);
-  companySceneApi={focusFloor:focusDirector,scene,renderer,camera,controls,setDirectors:(list)=>{directorData=list.map(d=>({...defaultCompany.directors.find(x=>x.id===d.id),...d}));}};
+  companySceneApi={focusFloor:focusDirector,scene,renderer,camera,controls,setDirectors:(list)=>{directorData=list.map(d=>({...defaultCompany.directors.find(x=>x.id===d.id),...d}));buildOrganizationFurniture();}};
   renderCompanyDetail('Trụ sở công ty · Một mặt bằng','Kéo để xoay toàn bộ công ty, chụm hai ngón tay để thu phóng. Chọn một trong bốn khu giám đốc để xem các phòng ban và Agent.');
  }catch(error){stage.innerHTML='<div class="ai-fallback">Không tải được mô hình trụ sở 3D. Sơ đồ tổ chức vẫn có thể xem bên dưới.</div>';console.warn('3D company building unavailable',error);}
 }
