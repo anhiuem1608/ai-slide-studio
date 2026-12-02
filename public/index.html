@@ -128,7 +128,7 @@ footer{margin-top:28px;color:#626d89;font-size:12px;text-align:center}
   <div class="director-card"><i style="background:#61a8ff"></i><div><b>Cloudflare AI</b><span>Giám đốc học thuật & sư phạm</span></div></div>
   <div class="director-card"><i style="background:#4dd6c2"></i><div><b>OpenRouter</b><span>Giám đốc sáng tạo & thiết kế</span></div></div>
  </div>
- <div class="company-org-actions"><div><b>Gemini điều phối · 4 giám đốc tự tổ chức</b><p>4 giám đốc đề xuất phòng ban và Agent. Gemini CEO thẩm định từng đề xuất, chỉ phê duyệt những vị trí thực sự cần thiết.</p></div><button id="organize-company" type="button">⚡ Họp & tổ chức công ty</button></div>
+ <div class="company-org-actions"><div><b>Công ty AI tự vận hành</b><p>Gemini CEO tự điều phối 4 giám đốc, phê duyệt cơ cấu và cập nhật đội ngũ. Không cần thao tác tổ chức thủ công.</p></div></div><p class="company-footnote" id="org-status" role="status">Đang khởi động ban điều hành AI...</p>
  <p class="company-footnote">Gemini giữ quyền CEO: mọi đề xuất lập phòng ban mới, tạo Agent hoặc mở rộng đội ngũ đều phải được Gemini thẩm định và phê duyệt trước khi đưa vào cơ cấu công ty.</p>
 </section>
 <section class="panel"><form id="create-form">
@@ -265,12 +265,25 @@ function renderDirectorStructure(directors){
  const active=document.querySelector('.floor-chip.active')?.dataset.director||'all';
  if(active==='all')renderCompanyDetail('Công ty đã được 4 giám đốc tổ chức',directors.map(d=>d.name+': '+d.departments.length+' phòng ban').join(' · '),directors.flatMap(d=>d.departments||[]));
 }
-document.querySelector('#organize-company').addEventListener('click',async()=>{
- const btn=document.querySelector('#organize-company');btn.disabled=true;btn.textContent='4 giám đốc đang đề xuất...';
- try{const response=await fetch('/api/company/structure',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});const data=await response.json();if(!response.ok)throw new Error(data.error||'Không thể tổ chức công ty lúc này.');window.companyOrganization=data.directors;renderDirectorStructure(data.directors);const total=data.directors.reduce((n,d)=>n+d.departments.reduce((m,p)=>m+p.agents.length,0),0);renderCompanyDetail('Gemini CEO đã duyệt cơ cấu công ty', (data.review?.summary||'Gemini đã thẩm định đề xuất của cả 4 giám đốc.')+' Được duyệt: '+data.directors.reduce((n,d)=>n+d.departments.length,0)+' phòng ban, '+total+' Agent. Các đề xuất chưa cần thiết đã bị từ chối.',data.directors.flatMap(d=>d.departments));btn.textContent='✓ Đã được CEO duyệt';}
- catch(error){renderCompanyDetail('Chưa thể tạo cơ cấu tự động',error.message);btn.textContent='Thử tổ chức lại';}
- finally{btn.disabled=false;}
-});
+async function initializeCompanyOrganization(){
+ const status=document.querySelector('#org-status');
+ try{
+  status.textContent='Gemini CEO đang triệu tập 4 giám đốc và rà soát cơ cấu công ty...';
+  const response=await fetch('/api/company/structure',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({})});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'Chưa thể khởi động ban điều hành AI.');
+  window.companyOrganization=data.directors;
+  renderDirectorStructure(data.directors);
+  const departmentCount=data.directors.reduce((n,d)=>n+(d.departments||[]).length,0);
+  const agentCount=data.directors.reduce((n,d)=>n+(d.departments||[]).reduce((m,p)=>m+(p.agents||[]).length,0),0);
+  renderCompanyDetail('Công ty AI đã tự tổ chức', (data.review?.summary||'Gemini CEO đã thẩm định cơ cấu.')+' Đang hoạt động: '+departmentCount+' phòng ban, '+agentCount+' Agent đã được duyệt.',data.directors.flatMap(d=>d.departments||[]));
+  status.textContent='✓ Gemini CEO đã khởi động công ty · '+departmentCount+' phòng ban · '+agentCount+' Agent được phê duyệt.';
+ }catch(error){
+  status.textContent='Ban điều hành chưa khởi động được: '+error.message+'. Hệ thống sẽ tự thử lại khi tải lại trang.';
+  renderCompanyDetail('Đang chờ ban điều hành AI',error.message);
+ }
+}
+initializeCompanyOrganization();
 
 const providerHint=document.querySelector('#provider-hint');
 async function refreshProviders(){try{const r=await fetch('/api/providers');const d=await r.json();const labels={gemini:'Gemini',groq:'Groq',cloudflare:'Cloudflare Workers AI',openrouter:'OpenRouter'};providerHint.textContent=Object.entries(labels).map(([key,name])=>name+((d.providers||{})[key]?' · sẵn sàng':(key==='cloudflare'?' · chưa bật AI binding':' · chưa có API key'))).join('  |  ')+(d.providers?.team?' · Đội ngũ đã sẵn sàng':' · Chưa đủ cấu hình để chạy nhóm');}catch{providerHint.textContent='Không kiểm tra được trạng thái các dịch vụ AI.';}}
