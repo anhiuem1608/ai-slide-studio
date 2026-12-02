@@ -9,7 +9,7 @@ AI Slide Studio turns a short Vietnamese brief into a classroom-ready slide outl
 - Supports all school subjects and education levels.
 - Generates 8–10 structured slides with teaching purpose, concise bullets, and Canva visual suggestions.
 - Preview and copy the complete slide content.
-- Canva Connect OAuth and design-generation workflow (requires Canva app credentials and account eligibility).
+- Canva Connect OAuth and automatic design-generation workflow (requires Canva app credentials and account eligibility); the generation brief requests restrained page transitions and element animations when Canva's generator supports them.
 
 ## Four-AI team (free-tier architecture)
 
