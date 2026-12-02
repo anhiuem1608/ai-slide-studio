@@ -208,14 +208,24 @@ async function generateCompanyStructure(env) {
     { id: "cloudflare", name: "Cloudflare Workers AI", title: "Giám đốc học thuật & sư phạm", provider: "cloudflare", mission: "Thiết kế sư phạm, phân hóa theo cấp học, đánh giá, hoạt động và trải nghiệm học tập." },
     { id: "openrouter", name: "OpenRouter", title: "Giám đốc sáng tạo & thiết kế", provider: "openrouter", mission: "Sáng tạo ý tưởng, thiết kế hình ảnh, bố cục Canva, kể chuyện và tương tác." }
   ];
-  const results = await Promise.all(directors.map(async (director) => {
-    const prompt = "Bạn là " + director.name + ", giữ chức " + director.title + " tại AI Slide Studio. Hãy tự thiết kế cơ cấu khối do bạn phụ trách. Sứ mệnh: " + director.mission + "\nTự chia thành 2 đến 4 phòng ban phù hợp. Mỗi phòng ban tạo 2 đến 3 Agent chuyên trách với tên vai trò và nhiệm vụ rõ ràng. Agent là các vai trò chuyên môn có thể được giao việc, không phải con người. Tránh trùng chức năng giữa các phòng ban. Trả lời tiếng Việt, chỉ JSON hợp lệ dạng {departments:[{name:string,mission:string,agents:[{role:string,task:string}]}]}. Không thêm markdown.";
-    let raw;
-    if (director.provider === "gemini") raw = await callGemini(prompt, env);
-    else raw = await callProvider(director.provider, prompt, env);
+  const proposals = await Promise.all(directors.map(async (director) => {
+    const prompt = "Bạn là " + director.name + ", giám đốc phụ trách " + director.title + " tại AI Slide Studio. Sứ mệnh: " + director.mission + "\nĐề xuất tối đa 3 phòng ban, mỗi phòng tối đa 3 Agent. Chỉ đề xuất vị trí cần thiết, có nhiệm vụ khác biệt, không trùng lặp. Trả lời tiếng Việt, chỉ JSON dạng {departments:[{name:string,mission:string,agents:[{role:string,task:string}]}]}. Không markdown.";
+    const raw = director.provider === "gemini" ? await callGemini(prompt, env) : await callProvider(director.provider, prompt, env);
     return { ...normalizeDirectorStructure(parseModelJson(raw), director), provider: director.provider };
   }));
-  return results;
+  const reviewPrompt = "Bạn là GEMINI, CEO có quyền phê duyệt cuối cùng. Thẩm định từng phòng ban và từng Agent trong đề xuất dưới đây. Chỉ duyệt vị trí cần thiết, có chức năng rõ ràng, không trùng lặp. Có thể từ chối bất kỳ đề xuất nào không cần thiết. Không tự thêm vị trí mới. Trả JSON hợp lệ dạng {summary:string,decisions:[{directorId:string,departmentName:string,approved:boolean,reason:string,agents:[{role:string,approved:boolean,reason:string}]}]}. Phải có quyết định cho mọi phòng ban và Agent.\nĐỀ XUẤT:\n" + JSON.stringify(proposals.map(d => ({ directorId:d.id, director:d.name, mission:d.mission, departments:d.departments })));
+  const review = parseModelJson(await callGemini(reviewPrompt, env));
+  if (!review || !Array.isArray(review.decisions)) throw new Error("INVALID_CEO_REVIEW");
+  const approvedDirectors = proposals.map((director) => {
+    const departments = director.departments.map((department) => {
+      const decision = review.decisions.find(item => item.directorId === director.id && String(item.departmentName || "").trim().toLowerCase() === department.name.trim().toLowerCase());
+      if (!decision || decision.approved !== true) return null;
+      const agents = department.agents.filter(agent => (decision.agents || []).some(item => String(item.role || "").trim().toLowerCase() === agent.role.trim().toLowerCase() && item.approved === true));
+      return { ...department, agents };
+    }).filter(Boolean);
+    return { ...director, departments };
+  });
+  return { directors:approvedDirectors, review:{ summary:cleanField(review.summary,600) || "Gemini đã thẩm định cơ cấu.", decisions:review.decisions } };
 }
 
 export default {
@@ -236,7 +246,7 @@ export default {
       if (missing.length) return json({ error: "Chưa đủ cấu hình cho ban giám đốc: " + missing.join(", ") + "." }, 503);
       try {
         const directors = await generateCompanyStructure(env);
-        return json({ directors, createdAt: new Date().toISOString() });
+        return json({ directors: directors.directors, review: directors.review, createdAt: new Date().toISOString() });
       } catch (error) {
         console.error("Company organization failed", error?.name || "Error", error?.message || "");
         return json({ error: publicError(error) === "Không thể tạo slide lúc này. Vui lòng thử lại." ? "Một giám đốc AI chưa thể hoàn thành sơ đồ phòng ban. Hãy thử lại sau." : publicError(error) }, 502);
