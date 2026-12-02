@@ -238,15 +238,24 @@ export default {
       return json({ ok: true, service: "AI Slide Studio", version: "2.0.0" });
     }
     if (url.pathname === "/api/company/structure") {
-      if (request.method !== "POST") return json({ error: "Phương thức không được hỗ trợ." }, 405);
+      if (request.method !== "POST" && request.method !== "GET") return json({ error: "Phương thức không được hỗ trợ." }, 405);
+      const organizationKey = "company:approved-organization:v1";
+      if (request.method === "GET") {
+        const saved = await env.CANVA_SESSIONS.get(organizationKey, "json");
+        return saved ? json(saved) : json({ error: "Company organization has not been initialized." }, 404);
+      }
+      const saved = await env.CANVA_SESSIONS.get(organizationKey, "json");
+      if (saved) return json(saved);
       const missing = [
         ["GEMINI_API_KEY", "Gemini"], ["GROQ_API_KEY", "Groq"],
         ["AI", "Cloudflare Workers AI binding"], ["OPENROUTER_API_KEY", "OpenRouter"]
       ].filter(([key]) => key === "AI" ? !env.AI : !env[key]).map(([, name]) => name);
-      if (missing.length) return json({ error: "Chưa đủ cấu hình cho ban giám đốc: " + missing.join(", ") + "." }, 503);
+      if (missing.length) return json({ error: "Chưa đủ cấu hình cho ban điều hành: " + missing.join(", ") + "." }, 503);
       try {
-        const directors = await generateCompanyStructure(env);
-        return json({ directors: directors.directors, review: directors.review, createdAt: new Date().toISOString() });
+        const result = await generateCompanyStructure(env);
+        const organization = { directors: result.directors, review: result.review, createdAt: new Date().toISOString() };
+        await env.CANVA_SESSIONS.put(organizationKey, JSON.stringify(organization));
+        return json(organization);
       } catch (error) {
         console.error("Company organization failed", error?.name || "Error", error?.message || "");
         return json({ error: publicError(error) === "Không thể tạo slide lúc này. Vui lòng thử lại." ? "Một giám đốc AI chưa thể hoàn thành sơ đồ phòng ban. Hãy thử lại sau." : publicError(error) }, 502);
