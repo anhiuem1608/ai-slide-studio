@@ -181,7 +181,7 @@ async function loadCompanyBuilding(){
   const ground=new THREE.Mesh(new THREE.CircleGeometry(26,80),new THREE.MeshStandardMaterial({color:0x111a2d,roughness:.85,metalness:.2}));ground.rotation.x=-Math.PI/2;ground.position.y=-.3;scene.add(ground);
   const grid=new THREE.GridHelper(40,40,0x38466d,0x26334f);grid.position.y=-.29;scene.add(grid);
   const building=new THREE.Group();scene.add(building);
-  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),pickables=[],employeeActors=[];
+  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),pickables=[],employeeActors=[],departmentJobIndicators=[];
   let directorData=defaultCompany.directors;
   const mat=(color,metalness=.35,roughness=.35,transparent=false,opacity=1)=>new THREE.MeshStandardMaterial({color,metalness,roughness,transparent,opacity,side:THREE.DoubleSide});
   function cube(parent,x,y,z,sx,sy,sz,material){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);parent.add(m);return m;}
@@ -300,7 +300,7 @@ async function loadCompanyBuilding(){
    const hit=cube(person,0,.55,0,.38,.78,.38,mat(color,.1,.6,true,.015));
    hit.userData={kind:'employee',director,department,agent,role,isDirector};
    pickables.push(hit);
-   employeeActors.push({person,head,leftArm,rightArm,phase:Math.random()*Math.PI*2});
+   employeeActors.push({person,head,leftArm,rightArm,phase:Math.random()*Math.PI*2,director,department,agent,isDirector,homeX:x,homeZ:z,movement:null});
    return person;
   }
   function makeWorkstation(parent,x,z,color,role,director,department,agent,facing=1){
@@ -324,7 +324,14 @@ async function loadCompanyBuilding(){
   }
   function buildOrganizationFurniture(){
    while(organizationLayer.children.length)organizationLayer.remove(organizationLayer.children[0]);
-   pickables.length=0;employeeActors.length=0;
+   pickables.length=0;employeeActors.length=0;departmentJobIndicators.length=0;
+   // Clearly marked walkable corridors: side aisles connect every room entrance to the central and director corridors.
+   const corridorMat=mat(0x53627b,.18,.78);
+   zones.forEach(zone=>{
+    for(const side of [-1,1])cube(organizationLayer,zone.x+side*4.35,.215,0,.72,.025,17.1,corridorMat);
+   });
+   cube(organizationLayer,0,.216,0,22.1,.026,1.18,corridorMat);
+   for(const sign of [-1,1])cube(organizationLayer,0,.216,sign*7.18,22.1,.026,.72,corridorMat);
    directorData.forEach((d,index)=>{
     const zone=zones[index],color=d.color||[0x9c8cff,0xf4a261,0x61a8ff,0x4dd6c2][index];
     const officeZ=zone.z+(index<2?-3.15:3.15);
@@ -350,7 +357,7 @@ async function loadCompanyBuilding(){
     const inward=index<2?-1:1;
     cube(organizationLayer,zone.x,.68,officeZ-.2*inward,.52,.4,.06,mat(0x26324d,.55,.28));
     cube(organizationLayer,zone.x,.69,officeZ-.17*inward,.42,.29,.02,mat(color,.35,.2,true,.78));
-    makeEmployee(organizationLayer,zone.x,officeZ+.48*inward,color,d.title,d,{name:'Văn phòng giám đốc',mission:d.mission}, {role:d.title,task:d.mission},true,inward);
+    makeEmployee(organizationLayer,zone.x,officeZ+.48*inward,color,d.title,d,{name:'Văn phòng giám đốc',mission:d.mission,isOffice:true,zoneIndex:index,zoneX:zone.x,officeZ,officeFrontZ:frontZ,officeSign:index<2?1:-1}, {role:d.title,task:d.mission},true,inward);
     const directorHit=cube(organizationLayer,zone.x,.2,officeZ,1.8,.08,1.25,mat(color,.2,.4,true,.02));
     directorHit.userData={kind:'director',director:d};pickables.push(directorHit);
     const departments=Array.isArray(d.departments)?d.departments.slice(0,6):[];
@@ -376,10 +383,17 @@ async function loadCompanyBuilding(){
      agents.forEach((agent,agentIndex)=>{
       const sx=x+(agentIndex%2===0?-.62:.62);
       const sz=z+(agentIndex<2?-.31:.31);
-      makeWorkstation(organizationLayer,sx,sz,color,agent.role,d,dep,agent,index<2?-1:1);
+      const roomMeta={...dep,zoneIndex:index,zoneX:zone.x,zoneZ:zone.z,roomX:x,roomZ:z,frontZ:front,frontSign:index<2?1:-1,column:col,roomIndex:room};
+      makeWorkstation(organizationLayer,sx,sz,color,agent.role,d,roomMeta,agent,index<2?-1:1);
      });
+     const jobBeacon=new THREE.Group();jobBeacon.visible=false;
+     const beaconRing=new THREE.Mesh(new THREE.TorusGeometry(.27,.045,8,32),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.5}));
+     beaconRing.rotation.x=Math.PI/2;beaconRing.position.set(x,.27,front-frontSign*.2);jobBeacon.add(beaconRing);
+     const beaconLight=new THREE.PointLight(color,2.5,2.8);beaconLight.position.set(x,.9,front-frontSign*.2);jobBeacon.add(beaconLight);
+     const jobLabel=makeRoomText('ĐANG THỰC HIỆN',color);jobLabel.position.set(x,1.48,front-frontSign*.18);if(index>=2)jobLabel.rotation.y=Math.PI;jobBeacon.add(jobLabel);
+     organizationLayer.add(jobBeacon);departmentJobIndicators.push({directorId:d.id,departmentName:dep.name,group:jobBeacon});
      const hit=cube(organizationLayer,x,.14,z,2.48,.06,1.55,mat(color,.2,.4,true,.015));
-     hit.userData={kind:'department',director:d,room};pickables.push(hit);
+     hit.userData={kind:'department',director:d,room,department:dep};pickables.push(hit);
     });
     const glow=new THREE.PointLight(color,5,3.8);glow.position.set(zone.x,1.8,zone.z);organizationLayer.add(glow);
    });
@@ -388,6 +402,80 @@ async function loadCompanyBuilding(){
   // Single continuous glass roof canopy, slightly raised to retain the office-building silhouette.
   const roof=cube(building,0,2.25,0,23.5,.12,18.9,mat(0x53658c,.5,.25,true,.045));
   const companySign=makeText('AI SLIDE STUDIO',0xa99aff);companySign.position.set(0,2.7,-9.2);companySign.scale.set(1.1,1.1,1);building.add(companySign);
+  const vec=(x,z)=>new THREE.Vector3(x,.012,z);
+  const addPoint=(list,x,z)=>{const last=list[list.length-1];if(!last||Math.hypot(last.x-x,last.z-z)>.06)list.push(vec(x,z));};
+  function roomExitRoute(actor){
+   const dep=actor.department,sign=dep.frontSign,front=dep.frontZ,x=dep.roomX;
+   const sideX=dep.zoneX+(dep.column===0?-4.35:4.35),p=[];
+   addPoint(p,dep.roomX,actor.person.position.z);
+   addPoint(p,x,front-sign*.48);
+   addPoint(p,x,front+sign*.52);
+   addPoint(p,sideX,front+sign*.52);
+   return {points:p,sideX};
+  }
+  function routeToCollaborator(source,target){
+   const a=roomExitRoute(source),b=target.department,sign=b.frontSign,sideX=b.zoneX+(b.column===0?-4.35:4.35),p=a.points.slice();
+   addPoint(p,a.sideX,0);addPoint(p,sideX,0);
+   addPoint(p,sideX,b.frontZ+sign*.52);addPoint(p,b.roomX,b.frontZ+sign*.52);
+   addPoint(p,b.roomX,b.frontZ-sign*.48);addPoint(p,b.roomX,target.person.position.z);
+   const side=Math.sign(target.person.position.x-b.roomX)||1;
+   addPoint(p,target.person.position.x-side*.43,target.person.position.z);
+   return p;
+  }
+  function routeToDirector(actor,directorActor){
+   const a=roomExitRoute(actor),office=directorActor.department,sign=office.officeSign,front=office.officeFrontZ,zoneX=office.zoneX,p=a.points.slice();
+   addPoint(p,a.sideX,front+sign*.52);addPoint(p,zoneX,front+sign*.52);
+   addPoint(p,zoneX,front-sign*.48);addPoint(p,zoneX+.94,front-sign*.48);
+   addPoint(p,zoneX+.94,directorActor.person.position.z);addPoint(p,directorActor.person.position.x,directorActor.person.position.z);
+   return p;
+  }
+  function routeDirectorToDirector(source,target){
+   const a=source.department,b=target.department,as=a.officeSign,bs=b.officeSign,ax=a.zoneX,bx=b.zoneX;
+   const sideA=ax+4.35,sideB=bx+4.35,p=[];
+   addPoint(p,ax+.94,source.person.position.z);addPoint(p,ax+.94,a.officeFrontZ-as*.48);
+   addPoint(p,ax,a.officeFrontZ-as*.48);addPoint(p,ax,a.officeFrontZ+as*.52);
+   addPoint(p,sideA,a.officeFrontZ+as*.52);addPoint(p,sideA,0);addPoint(p,sideB,0);
+   addPoint(p,sideB,b.officeFrontZ+bs*.52);addPoint(p,bx,b.officeFrontZ+bs*.52);
+   addPoint(p,bx,b.officeFrontZ-bs*.48);addPoint(p,bx+.94,b.officeFrontZ-bs*.48);
+   addPoint(p,bx+.94,target.person.position.z);addPoint(p,target.person.position.x,target.person.position.z);
+   return p;
+  }
+  function walkActor(actor,points){
+   if(!actor||!points?.length)return Promise.resolve();
+   return new Promise(resolve=>{actor.movement={points,index:0,resolve};});
+  }
+  function findAgentActor(assignment){
+   return employeeActors.find(a=>!a.isDirector&&a.director?.id===assignment.directorId&&a.department?.name===assignment.departmentName&&a.agent?.role===assignment.agentRole);
+  }
+  async function runCompanyWorkflow(assignments){
+   departmentJobIndicators.forEach(item=>item.group.visible=false);
+   (assignments||[]).forEach(item=>{const marker=departmentJobIndicators.find(x=>x.directorId===item.directorId&&x.departmentName===item.departmentName);if(marker)marker.group.visible=true;});
+   if(!Array.isArray(assignments)||!assignments.length)return;
+   const directors=Object.fromEntries(employeeActors.filter(a=>a.isDirector).map(a=>[a.director?.id,a]));
+   const agents=assignments.filter(a=>a.directorId!=='gemini').map(a=>({assignment:a,actor:findAgentActor(a)})).filter(x=>x.actor);
+   renderCompanyDetail('Các phòng ban đang nhận nhiệm vụ',assignments.map(a=>a.directorName+' · '+a.departmentName+' · '+a.agentRole+': '+a.task).join(' | '));
+   // Each assigned Agent walks to its named collaborator (if Gemini requested one), returns through the same corridor, then reports to its own director.
+   for(const item of agents){
+    const collaboratorId=(item.assignment.collaboratesWith||[]).find(id=>agents.some(other=>other.assignment.directorId===id));
+    if(collaboratorId){
+     const collaborator=agents.find(other=>other.assignment.directorId===collaboratorId);
+     const route=routeToCollaborator(item.actor,collaborator.actor);
+     await walkActor(item.actor,route);
+     await walkActor(item.actor,route.slice(0,-1).reverse());
+    }
+    const director=directors[item.assignment.directorId];
+    if(director)await walkActor(item.actor,routeToDirector(item.actor,director));
+   }
+   // Directors with a cross-team dependency meet the relevant director before presenting to Gemini CEO.
+   for(const item of agents){
+    const source=directors[item.assignment.directorId];
+    const otherId=(item.assignment.collaboratesWith||[]).find(id=>directors[id]&&id!==item.assignment.directorId);
+    if(source&&otherId)await walkActor(source,routeDirectorToDirector(source,directors[otherId]));
+    if(source&&directors.gemini&&source!==directors.gemini)await walkActor(source,routeDirectorToDirector(source,directors.gemini));
+   }
+   departmentJobIndicators.forEach(item=>item.group.visible=false);
+   renderCompanyDetail('CEO Gemini đang duyệt kết quả','Các Agent đã báo cáo giám đốc phụ trách. Các giám đốc đã trình kết quả tới CEO Gemini để kiểm định cuối cùng.');
+  }
   function focusDirector(d,room=null){
    if(!d){camera.position.set(25,19,24);controls.target.set(0,.6,0);renderCompanyDetail('Trụ sở công ty · Một mặt bằng','Bốn giám đốc có văn phòng tường kín riêng ở bốn cánh công ty; các phòng ban Agent được tách thành từng phòng làm việc riêng quanh hành lang trung tâm.',directorData.flatMap(x=>x.departments||[]));}
    else{
@@ -416,13 +504,22 @@ async function loadCompanyBuilding(){
      const wave=Math.sin(t*2.2+actor.phase);
      actor.person.position.y=.008+Math.abs(wave)*.012;
      actor.head.rotation.y=Math.sin(t*.75+actor.phase)*.035;
-     actor.leftArm.rotation.z=wave*.045;
-     actor.rightArm.rotation.z=-wave*.045;
+     if(actor.movement){
+      const target=actor.movement.points[actor.movement.index];
+      if(!target){const done=actor.movement;actor.movement=null;done.resolve?.();return;}
+      const dx=target.x-actor.person.position.x,dz=target.z-actor.person.position.z,dist=Math.hypot(dx,dz);
+      if(dist<.055){actor.person.position.x=target.x;actor.person.position.z=target.z;actor.movement.index++;if(actor.movement.index>=actor.movement.points.length){const done=actor.movement;actor.movement=null;done.resolve?.();}}
+      else{const step=Math.min(dist,1.35*.016);actor.person.position.x+=dx/dist*step;actor.person.position.z+=dz/dist*step;actor.person.rotation.y=Math.atan2(dx,dz);}
+      actor.leftArm.rotation.z=Math.sin(t*8+actor.phase)*.18;
+      actor.rightArm.rotation.z=-Math.sin(t*8+actor.phase)*.18;
+     }else{
+      actor.leftArm.rotation.z=wave*.045;actor.rightArm.rotation.z=-wave*.045;
+     }
     });
     controls.update();renderer.render(scene,camera);
    }animate();
   const observer=new ResizeObserver(()=>{const nw=Math.max(stage.clientWidth,320),nh=stage.clientHeight||520;camera.aspect=nw/nh;camera.updateProjectionMatrix();renderer.setSize(nw,nh);});observer.observe(stage);
-  companySceneApi={focusFloor:focusDirector,scene,renderer,camera,controls,setDirectors:(list)=>{directorData=list.map(d=>({...defaultCompany.directors.find(x=>x.id===d.id),...d}));buildOrganizationFurniture();}};if(pendingCompanyDirectors)companySceneApi.setDirectors(pendingCompanyDirectors);
+  companySceneApi={focusFloor:focusDirector,scene,renderer,camera,controls,runWorkflow:runCompanyWorkflow,setDirectors:(list)=>{directorData=list.map(d=>({...defaultCompany.directors.find(x=>x.id===d.id),...d}));buildOrganizationFurniture();}};if(pendingCompanyDirectors)companySceneApi.setDirectors(pendingCompanyDirectors);
   renderCompanyDetail('Trụ sở công ty · Một mặt bằng','Kéo để xoay toàn bộ công ty, chụm hai ngón tay để thu phóng. Chọn một trong bốn khu giám đốc để xem các phòng ban và Agent.');
  }catch(error){stage.innerHTML='<div class="ai-fallback">Không tải được mô hình trụ sở 3D. Sơ đồ tổ chức vẫn có thể xem bên dưới.</div>';console.warn('3D company building unavailable',error);}
 }
