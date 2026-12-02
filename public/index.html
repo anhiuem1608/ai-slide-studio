@@ -620,7 +620,7 @@ async function refreshCanvaStatus(){
   const r=await fetch('/api/canva/status');const d=await r.json();canvaStatus=d;
   connectButton.textContent=d.connected?'Canva đã kết nối':(d.configured?'Kết nối Canva lần đầu':'Canva chưa được cấu hình');
   connectButton.disabled=!d.configured&&!d.connected;
-  canvaButton.disabled=canvaBusy||(!d.connected&&!pendingCanvaJobId);
+  canvaButton.disabled=canvaBusy||(!latest&&!pendingCanvaJobId);
   if(d.connected&&d.capabilityChecked&&!d.canGenerate)statusEl.textContent='Canva đã kết nối nhưng tài khoản chưa có quyền Design Generation.';
   else if(d.connected&&!d.capabilityChecked)statusEl.textContent='Không xác minh được quyền tạo thiết kế Canva.';
   else if(d.connected)statusEl.textContent=pendingCanvaJobId?'Canva đang xử lý thiết kế. Bấm nút Canva để tiếp tục kiểm tra.':'Canva đã sẵn sàng; slide mới sẽ tự gửi sang Canva.';
@@ -664,7 +664,7 @@ canvaButton.addEventListener('click',async()=>{
  if(pendingCanvaJobId){await createCanvaDesign(latest,pendingCanvaJobId);return;}
  if(!latest)return;
  const state=canvaStatus||await refreshCanvaStatus();
- if(!state?.connected){statusEl.textContent='Hãy kết nối Canva một lần để AI có thể tự tạo và mở slide.';return;}
+ if(!state?.connected){if(state?.configured){statusEl.textContent='Đang chuyển sang Canva để kết nối tài khoản...';window.location.href='/api/canva/connect';}else{statusEl.textContent='Ứng dụng Canva chưa được cấu hình trên Cloudflare. Hãy dùng nút Kết nối Canva lần đầu sau khi cấu hình xong.';}return;}
  if(!state.canGenerate){statusEl.textContent='Tài khoản Canva hiện chưa có quyền Design Generation.';return;}
  await createCanvaDesign(latest);
 });
