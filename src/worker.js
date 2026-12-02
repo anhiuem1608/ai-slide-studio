@@ -139,22 +139,37 @@ function agentPrompt(role, task, brief, direction) {
 }
 async function generateTeamDeck({ requestText, subject, level, grade, env }) {
   const brief = buildBrief(requestText, subject, level, grade);
+  const organization = await env.CANVA_SESSIONS.get("company:approved-organization:v2", "json").catch(() => null);
+  const workforce = (directorId) => {
+    const director = organization?.directors?.find(item => item.id === directorId);
+    if (!director) return "Chưa có cơ cấu nhân sự được duyệt; hãy thực hiện nhiệm vụ theo chuyên môn của giám đốc.";
+    return JSON.stringify({ director: director.name, departments: (director.departments || []).map(dep => ({
+      name: dep.name, mission: dep.mission, agents: (dep.agents || []).map(agent => ({ role: agent.role, task: agent.task }))
+    })) });
+  };
+  const allWorkforce = (organization?.directors || []).map(d => ({
+    director: d.name, departments: (d.departments || []).map(dep => ({
+      name: dep.name, agents: (dep.agents || []).map(agent => agent.role)
+    }))
+  }));
   const directionRaw = await callGemini(
-    "Bạn là Gemini, CEO kiêm điều phối trưởng của AI Slide Studio. Phân tích yêu cầu và giao nhiệm vụ cho 3 cộng sự: Groq nghiên cứu kiến thức, Cloudflare Workers AI biên tập sư phạm, OpenRouter phản biện sáng tạo. Đề xuất cấu trúc bài học và tiêu chí chất lượng. Chưa tạo slide cuối cùng.\n\n" + brief,
+    "Bạn là Gemini, CEO kiêm điều phối trưởng của AI Slide Studio. Phân tích yêu cầu và giao nhiệm vụ cho 3 giám đốc: Groq nghiên cứu kiến thức, Cloudflare Workers AI biên tập sư phạm, OpenRouter phản biện sáng tạo. Hãy điều phối cả các phòng ban và Agent đã được duyệt trong từng khối. Đề xuất cấu trúc bài học và tiêu chí chất lượng. Chưa tạo slide cuối cùng.\nCƠ CẤU NHÂN SỰ ĐÃ DUYỆT:\n" + JSON.stringify(allWorkforce) + "\n\n" + brief,
     env
   );
   let direction = directionRaw;
   try { direction = JSON.stringify(parseModelJson(directionRaw)); } catch {}
   const tasks = await Promise.all([
-    callGroq(agentPrompt("Groq – nghiên cứu nội dung", "Hệ thống hóa kiến thức cốt lõi, khái niệm, ví dụ, dữ kiện và các hiểu lầm phổ biến; chỉ nêu điều có cơ sở.", brief, direction), env),
-    callCloudflare(agentPrompt("Cloudflare Workers AI – biên tập sư phạm", "Kiểm tra độ phù hợp với cấp học, trình tự giảng dạy, độ dễ hiểu; đề xuất câu hỏi đánh giá và hoạt động thực hành.", brief, direction), env),
-    callOpenRouter(agentPrompt("OpenRouter – sáng tạo và phản biện", "Đề xuất mở bài hấp dẫn, hoạt động tương tác, ẩn dụ trực quan, bố cục/hình ảnh Canva; phát hiện phần nhàm chán hoặc khó hiểu.", brief, direction), env)
+    callGroq(agentPrompt("Groq – nghiên cứu nội dung", "Hệ thống hóa kiến thức cốt lõi, khái niệm, ví dụ, dữ kiện và các hiểu lầm phổ biến; chỉ nêu điều có cơ sở.", brief, direction + "\\nNHÂN SỰ ĐƯỢC GIAO QUYỀN TRONG KHỐI:\\n" + workforce("groq")), env),
+    callCloudflare(agentPrompt("Cloudflare Workers AI – biên tập sư phạm", "Kiểm tra độ phù hợp với cấp học, trình tự giảng dạy, độ dễ hiểu; đề xuất câu hỏi đánh giá và hoạt động thực hành.", brief, direction + "\\nNHÂN SỰ ĐƯỢC GIAO QUYỀN TRONG KHỐI:\\n" + workforce("cloudflare")), env),
+    callOpenRouter(agentPrompt("OpenRouter – sáng tạo và phản biện", "Đề xuất mở bài hấp dẫn, hoạt động tương tác, ẩn dụ trực quan, bố cục/hình ảnh Canva; phát hiện phần nhàm chán hoặc khó hiểu.", brief, direction + "\\nNHÂN SỰ ĐƯỢC GIAO QUYỀN TRONG KHỐI:\\n" + workforce("openrouter")), env)
   ]);
   const groqWork = tasks[0];
   const pedagogyWork = tasks[1];
   const creativeWork = tasks[2].text;
   const finalPrompt = "Bạn là Gemini, CEO kiêm người chịu trách nhiệm cuối cùng về chất lượng. Tổng hợp yêu cầu và đóng góp của Groq, Cloudflare Workers AI, OpenRouter. Đối chiếu, loại bỏ ý trùng lặp hoặc thiếu chắc chắn; tạo bộ slide hoàn chỉnh bằng tiếng Việt. Tạo 8–10 slide theo mạch sư phạm tự nhiên, 2–5 gạch đầu dòng ngắn mỗi slide, ví dụ cụ thể và gợi ý hình ảnh/bố cục Canva rõ ràng. Có mở bài, mục tiêu, kiến thức, hoạt động/ví dụ, tổng kết và câu hỏi kiểm tra khi phù hợp. Không bịa dữ kiện. Chỉ trả JSON hợp lệ theo cấu trúc {title:string,slides:[{title:string,purpose:string,bullets:string[],visual_suggestion:string}]}.\n\n" +
     brief + "\n\nĐỊNH HƯỚNG CEO:\n" + direction +
+    "\n\nNHÂN SỰ CỦA KHỐI ĐIỀU HÀNH GEMINI:\n" + workforce("gemini") +
+    "\n\nCƠ CẤU NHÂN SỰ ĐƯỢC DUYỆT TOÀN CÔNG TY:\n" + JSON.stringify(allWorkforce) +
     "\n\nGROQ – NGHIÊN CỨU:\n" + groqWork +
     "\n\nCLOUDFLARE – SƯ PHẠM:\n" + pedagogyWork +
     "\n\nOPENROUTER – SÁNG TẠO/PHẢN BIỆN:\n" + creativeWork;
