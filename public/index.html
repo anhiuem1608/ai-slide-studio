@@ -4,20 +4,71 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101827"><title>AI Slide Studio</title>
 <style>
-:root{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#172033;background:#f4f6fb;font-synthesis:none}
-*{box-sizing:border-box}body{margin:0}.shell{max-width:1040px;margin:auto;padding:32px 20px 64px}
-header{display:flex;align-items:center;gap:12px;margin-bottom:42px}.logo{width:42px;height:42px;border-radius:13px;background:#6258e8;color:white;display:grid;place-items:center;font-weight:800;font-size:20px}.brand{font-weight:800;font-size:18px}.sub{font-size:12px;color:#778198;margin-top:3px}
-.hero{margin-bottom:28px}.eyebrow{color:#6258e8;font-weight:700;font-size:12px;letter-spacing:.12em;text-transform:uppercase}.hero h1{font-size:clamp(30px,5vw,48px);letter-spacing:-.04em;margin:10px 0}.hero p{color:#68738a;max-width:650px;line-height:1.6;margin:0}
-.panel{background:white;border:1px solid #e5e9f2;border-radius:20px;padding:24px;box-shadow:0 12px 36px #25345a0b}
-label{display:block;font-size:13px;font-weight:700;margin:0 0 8px}.required{color:#d34d61}
-textarea,input,select{width:100%;border:1px solid #dce2ed;border-radius:11px;padding:13px 14px;font:inherit;font-size:14px;color:#172033;background:white;outline:none}
-textarea:focus,input:focus,select:focus{border-color:#766df0;box-shadow:0 0 0 3px #766df01c}textarea{min-height:112px;resize:vertical}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}.field{min-width:0}.hint{font-size:12px;color:#8790a2;margin-top:6px}
+:root{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#edf0ff;background:#090b14;font-synthesis:none;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -18%,#28214d 0%,#111426 38%,#090b14 75%);color:#edf0ff}
+.shell{max-width:1040px;margin:auto;padding:32px 20px 64px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:42px}
+.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(140deg,#a78bfa,#6557df 65%,#3f8cff);color:white;display:grid;place-items:center;font-weight:900;font-size:20px;box-shadow:0 0 30px #8271ff55}
+.brand{font-weight:800;font-size:18px;letter-spacing:-.02em;color:#f7f6ff}
+.sub{font-size:12px;color:#929bb8;margin-top:3px}
+.hero{margin-bottom:28px}
+.eyebrow{color:#a99aff;font-weight:800;font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+.hero h1{font-size:clamp(32px,5vw,52px);letter-spacing:-.05em;line-height:1.08;margin:12px 0 14px;color:#fff}
+.hero p{color:#a8b0ca;max-width:650px;line-height:1.7;margin:0;font-size:15px}
+.panel{background:linear-gradient(145deg,#171b2b 0%,#111523 100%);border:1px solid #2c3450;border-radius:22px;padding:24px;box-shadow:0 20px 60px #0005,inset 0 1px #ffffff08}
+label{display:block;font-size:13px;font-weight:750;margin:0 0 8px;color:#e5e8fa}
+.required{color:#fb7185}
+textarea,input,select{width:100%;border:1px solid #343d59;border-radius:12px;padding:13px 14px;font:inherit;font-size:14px;color:#f1f3ff;background:#0d1220;outline:none;transition:border-color .2s,box-shadow .2s,background .2s}
+textarea::placeholder,input::placeholder{color:#6f7895}
+textarea:focus,input:focus,select:focus{border-color:#9585ff;box-shadow:0 0 0 3px #8b7cff25;background:#11172a}
+textarea{min-height:116px;resize:vertical}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
+.field{min-width:0}
+.hint{font-size:12px;color:#828ca9;margin-top:7px;line-height:1.55}
 .actions{display:flex;align-items:center;gap:14px;margin-top:22px;flex-wrap:wrap}
-button{border:0;border-radius:11px;padding:13px 20px;background:#6258e8;color:white;font-weight:700;font-size:14px;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.status{font-size:13px;color:#788298}
-.output{margin-top:24px;display:none}.output h2{font-size:20px;margin:0 0 14px}.slide{border:1px solid #e7eaf2;border-radius:14px;padding:18px;margin:12px 0}.slide small{color:#6258e8;font-weight:800}.slide h3{margin:7px 0;font-size:18px}.slide p{color:#5d687e;line-height:1.55;margin:8px 0}.slide ul{padding-left:20px;line-height:1.65;color:#48546b}.output-actions{display:flex;gap:10px;flex-wrap:wrap}.secondary{background:#eef0ff;color:#5148ca}
-footer{margin-top:28px;color:#929bad;font-size:12px;text-align:center}.ai-showcase{margin:24px 0 28px;padding:18px 18px 16px;background:linear-gradient(135deg,#ffffff,#f2f0ff);border:1px solid #e5e3f7;border-radius:20px;overflow:hidden;color:#172033;box-shadow:0 12px 36px #6258e80d}.ai-showcase-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.ai-showcase h2{font-size:17px;margin:0;color:#24213d}.ai-showcase p{font-size:12px;color:#68738a;margin:5px 0 0}.ai-stage{height:220px;position:relative;margin-top:8px}.ai-stage canvas{width:100%;height:100%;display:block}.ai-legend{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.ai-legend-item{text-align:center;padding:10px 6px;border:1px solid #e5e3f2;border-radius:12px;background:#ffffffd9;font-size:12px}.ai-legend-item b{display:block;font-size:13px;margin-bottom:3px;color:#292641}.ai-legend-item span{color:#778198;font-size:11px}.ai-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.ai-fallback{display:flex;align-items:center;justify-content:center;height:100%;color:#68738a;font-size:13px;text-align:center;padding:20px}@media(max-width:680px){.ai-showcase{padding:15px 12px}.ai-stage{height:170px}.ai-legend{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:680px){.shell{padding:22px 14px 48px}.grid{grid-template-columns:1fr}.panel{padding:18px}.hero{margin-bottom:22px}}
+button{border:1px solid #9b8cff55;border-radius:12px;padding:13px 20px;background:linear-gradient(135deg,#9a85ff,#6554df);color:white;font-weight:750;font-size:14px;cursor:pointer;box-shadow:0 8px 24px #725cff30;transition:transform .18s,filter .18s,box-shadow .18s}
+button:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.1);box-shadow:0 11px 28px #725cff45}
+button:disabled{opacity:.48;cursor:wait;box-shadow:none}
+.status{font-size:13px;color:#a5aec9}
+.output{margin-top:24px;display:none}
+.output h2{font-size:20px;margin:0 0 14px;color:#f5f3ff}
+.slide{border:1px solid #303953;background:#0e1422;border-radius:15px;padding:18px;margin:12px 0}
+.slide small{color:#a99aff;font-weight:850;letter-spacing:.1em}
+.slide h3{margin:7px 0;font-size:18px;color:#f4f3ff}
+.slide p{color:#aab3cc;line-height:1.6;margin:8px 0}
+.slide ul{padding-left:20px;line-height:1.7;color:#c5cbe0}
+.output-actions{display:flex;gap:10px;flex-wrap:wrap}
+.secondary{background:#222943;color:#d8d4ff;border-color:#41486c;box-shadow:none}
+.secondary:hover:not(:disabled){background:#2b3352;box-shadow:0 8px 22px #0003}
+footer{margin-top:28px;color:#626d89;font-size:12px;text-align:center}
+.ai-showcase{margin:24px 0 28px;padding:18px 18px 16px;background:radial-gradient(ellipse at 50% 0%,#29244b 0%,#171b2d 58%,#111523 100%);border:1px solid #343452;border-radius:22px;overflow:hidden;color:#f4f2ff;box-shadow:0 20px 55px #0005,inset 0 1px #ffffff0c}
+.ai-showcase-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.ai-showcase h2{font-size:17px;margin:0;color:#f5f2ff}
+.ai-showcase p{font-size:12px;color:#a8b0ca;margin:5px 0 0}
+.ai-stage{height:220px;position:relative;margin-top:8px}
+.ai-stage canvas{width:100%;height:100%;display:block}
+.ai-legend{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.ai-legend-item{text-align:center;padding:10px 6px;border:1px solid #3a4260;border-radius:12px;background:#ffffff08;font-size:12px}
+.ai-legend-item b{display:block;font-size:13px;margin-bottom:3px;color:#f1efff}
+.ai-legend-item span{color:#a0aac8;font-size:11px}
+.ai-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;box-shadow:0 0 10px currentColor}
+.ai-fallback{display:flex;align-items:center;justify-content:center;height:100%;color:#aeb8d5;font-size:13px;text-align:center;padding:20px}
+#create-form>.field[style]{background:#11182a!important;border:1px solid #303953!important;border-radius:15px!important}
+#create-form>.field[style] label{color:#e7e9fb}
+#create-form>.field[style] div{color:#c0c8df}
+#create-form>.field[style] .hint{color:#8792b1}
+#provider-hint{color:#a8b4d2!important}
+.status a{color:#b8aaff}
+@media(max-width:680px){
+ .shell{padding:22px 14px 48px}
+ .grid{grid-template-columns:1fr}
+ .panel{padding:18px}
+ .hero{margin-bottom:22px}
+ .ai-showcase{padding:15px 12px}
+ .ai-stage{height:170px}
+ .ai-legend{grid-template-columns:repeat(2,1fr)}
+}
 </style></head>
 <body><main class="shell">
 <header><div class="logo">S</div><div><div class="brand">AI Slide Studio</div><div class="sub">Trợ lý thiết kế bài giảng bằng AI</div></div></header>
