@@ -172,39 +172,36 @@ async function loadCompanyBuilding(){
   stage.innerHTML='';
   const w=Math.max(stage.clientWidth,320),h=stage.clientHeight||520;
   const scene=new THREE.Scene();
-  const camera=new THREE.PerspectiveCamera(38,w/h,.1,100);camera.position.set(13,11,15);
+  const camera=new THREE.PerspectiveCamera(38,w/h,.1,100);camera.position.set(25,19,24);
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));renderer.setSize(w,h);renderer.outputColorSpace=THREE.SRGBColorSpace;stage.append(renderer.domElement);
-  const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.06;controls.minDistance=7;controls.maxDistance=28;controls.maxPolarAngle=Math.PI*.49;controls.target.set(0,0.6,0);
+  const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.06;controls.minDistance=9;controls.maxDistance=48;controls.maxPolarAngle=Math.PI*.49;controls.target.set(0,0.6,0);
   scene.add(new THREE.HemisphereLight(0xdde8ff,0x18243d,2.2));
   const key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(-7,13,9);scene.add(key);
   const rim=new THREE.PointLight(0x7868ff,38,30);rim.position.set(5,8,5);scene.add(rim);
-  const ground=new THREE.Mesh(new THREE.CircleGeometry(14,80),new THREE.MeshStandardMaterial({color:0x111a2d,roughness:.85,metalness:.2}));ground.rotation.x=-Math.PI/2;ground.position.y=-.3;scene.add(ground);
-  const grid=new THREE.GridHelper(24,24,0x38466d,0x26334f);grid.position.y=-.29;scene.add(grid);
+  const ground=new THREE.Mesh(new THREE.CircleGeometry(26,80),new THREE.MeshStandardMaterial({color:0x111a2d,roughness:.85,metalness:.2}));ground.rotation.x=-Math.PI/2;ground.position.y=-.3;scene.add(ground);
+  const grid=new THREE.GridHelper(40,40,0x38466d,0x26334f);grid.position.y=-.29;scene.add(grid);
   const building=new THREE.Group();scene.add(building);
   const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),pickables=[];
   let directorData=defaultCompany.directors;
   const mat=(color,metalness=.35,roughness=.35,transparent=false,opacity=1)=>new THREE.MeshStandardMaterial({color,metalness,roughness,transparent,opacity,side:THREE.DoubleSide});
   function cube(parent,x,y,z,sx,sy,sz,material){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);parent.add(m);return m;}
   const glass=mat(0x7e9bd0,.35,.18,true,.14),edge=mat(0x53658c,.7,.24),floorMat=mat(0x283754,.55,.3);
-  // One spacious, open-plan headquarters: four director wings around a shared central collaboration hub.
-  cube(building,0,0,0,12.5,.3,10.2,mat(0x283653,.55,.35));
-  cube(building,0,.18,-5.0,12.4,.08,.12,edge);
-  cube(building,-6.18,.18,0,.12,.08,10,edge);cube(building,6.18,.18,0,.12,.08,10,edge);
-  cube(building,-6.22,.85,0,.08,1.35,9.9,glass);cube(building,6.22,.85,0,.08,1.35,9.9,glass);
-  cube(building,0,.85,-5.05,12.35,1.35,.08,glass);
-  // Low glass partitions define four departments while keeping the whole single floor visible.
-  cube(building,0,.58,-1.25,.07,1.05,7.1,edge);
-  cube(building,-3.05,.58,0,5.95,1.05,.07,edge);
-  cube(building,3.05,.58,0,5.95,1.05,.07,edge);
-  cube(building,0,.58,2.55,12.1,1.05,.07,edge);
+  // A large, single-floor headquarters with four separate office wings.
+  cube(building,0,0,0,23.8,.3,19.2,mat(0x283653,.55,.35));
+  cube(building,0,.18,-9.55,23.7,.08,.12,edge);
+  cube(building,0,.18,9.55,23.7,.08,.12,edge);
+  cube(building,-11.82,.18,0,.12,.08,19.0,edge);cube(building,11.82,.18,0,.12,.08,19.0,edge);
+  cube(building,-11.85,.85,0,.08,1.35,18.9,glass);cube(building,11.85,.85,0,.08,1.35,18.9,glass);
+  cube(building,0,.85,-9.58,23.7,1.35,.08,glass);
+  cube(building,0,.85,9.58,23.7,1.35,.08,glass);
   // Shared meeting atrium, in the middle of the four director offices.
   const hub=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.35,.22,48),mat(0x8c7cff,.6,.25));hub.position.set(0,.32,.65);building.add(hub);
   const hubRing=new THREE.Mesh(new THREE.TorusGeometry(1.05,.045,8,64),new THREE.MeshBasicMaterial({color:0xc1b6ff}));hubRing.rotation.x=Math.PI/2;hubRing.position.set(0,.48,.65);building.add(hubRing);
   const hubLabel=document.createElement('canvas');hubLabel.width=512;hubLabel.height=128;const hc=hubLabel.getContext('2d');hc.fillStyle='#111a2d';hc.fillRect(0,0,512,128);hc.fillStyle='#ffffff';hc.font='bold 38px system-ui';hc.fillText('AI SLIDE STUDIO',20,55);hc.fillStyle='#b9c4e4';hc.font='24px system-ui';hc.fillText('TRUNG TÂM ĐIỀU PHỐI',20,94);
   const hubTex=new THREE.CanvasTexture(hubLabel);const hubSign=new THREE.Mesh(new THREE.PlaneGeometry(3.4,.85),new THREE.MeshBasicMaterial({map:hubTex,transparent:true}));hubSign.position.set(0,1.1,.65);building.add(hubSign);
   const zones=[
-   {x:-3.2,z:-3.35,rotation:0},{x:3.2,z:-3.35,rotation:0},
-   {x:-3.2,z:3.65,rotation:0},{x:3.2,z:3.65,rotation:0}
+   {x:-6.3,z:-5.0,rotation:0},{x:6.3,z:-5.0,rotation:0},
+   {x:-6.3,z:5.0,rotation:0},{x:6.3,z:5.0,rotation:0}
   ];
   function makeText(text,color){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#10182b';ctx.fillRect(0,0,512,128);ctx.fillStyle='#ffffff';ctx.font='bold 34px system-ui';ctx.fillText(text.toUpperCase(),18,52);ctx.fillStyle='#aeb9d8';ctx.font='23px system-ui';ctx.fillText('KHU GIÁM ĐỐC & PHÒNG BAN',18,91);const tex=new THREE.CanvasTexture(c);return new THREE.Mesh(new THREE.PlaneGeometry(3.1,.78),new THREE.MeshBasicMaterial({map:tex,transparent:true}));}
   const organizationLayer=new THREE.Group();building.add(organizationLayer);
@@ -254,7 +251,7 @@ async function loadCompanyBuilding(){
    pickables.length=0;
    directorData.forEach((d,index)=>{
     const zone=zones[index],color=d.color||[0x9c8cff,0xf4a261,0x61a8ff,0x4dd6c2][index];
-    const officeZ=zone.z+(index<2?1.72:-1.72);
+    const officeZ=zone.z+(index<2?-3.15:3.15);
     // A private, enclosed glass-walled office for each director, physically separated from Agent work areas.
     const officeFloor=cube(organizationLayer,zone.x,.035,officeZ,2.65,.07,2.05,mat(0x354666,.45,.38));
     const officeGlass=mat(color,.35,.2,true,.24),officeFrame=mat(0x8294bd,.65,.25);
@@ -280,20 +277,29 @@ async function loadCompanyBuilding(){
     directorHit.userData={kind:'director',director:d};pickables.push(directorHit);
     const departments=Array.isArray(d.departments)?d.departments.slice(0,6):[];
     departments.forEach((dep,room)=>{
-     // Six clearly separated department rooms arranged in two columns by three rows.
+     // Six separate department rooms, arranged in two columns and three rows on this floor.
      const col=room%2,row=Math.floor(room/2);
-     const x=zone.x+(col===0?-1.35:1.35);
-     const z=zone.z+(row-1)*1.1+(index<2?.35:-.35);
-     const roomBase=cube(organizationLayer,x,.075,z,2.48,.08,1.2,mat(0x34435e,.28,.55));
-     cube(organizationLayer,x,.15,z-.51,2.42,.07,.055,mat(color,.25,.4,true,.72));
-     const sign=makeRoomText(dep.name,color);sign.position.set(x,1.08,z-.52);if(index>=2)sign.rotation.y=Math.PI;organizationLayer.add(sign);
+     const x=zone.x+(col===0?-2.72:2.72);
+     const z=(index<2?-1:1)*(5.35-row*1.82);
+     cube(organizationLayer,x,.075,z,2.58,.08,1.62,mat(0x34435e,.28,.55));
+     const partition=mat(color,.3,.25,true,.19);
+     cube(organizationLayer,x,.39,z-.79,2.58,.62,.055,partition);
+     cube(organizationLayer,x-1.27,.39,z,.055,.62,1.62,partition);
+     cube(organizationLayer,x+1.27,.39,z,.055,.62,1.62,partition);
+     // Split front wall leaves a doorway in the center of each department.
+     const front=z+(index<2?.79:-.79);
+     cube(organizationLayer,x-.94,.39,front,.68,.62,.055,partition);
+     cube(organizationLayer,x+.94,.39,front,.68,.62,.055,partition);
+     cube(organizationLayer,x,.73,front,.58,.055,.055,officeFrame);
+     cube(organizationLayer,x,.15,z-.78,2.5,.06,.05,mat(color,.25,.4,true,.72));
+     const sign=makeRoomText(dep.name,color);sign.position.set(x,1.08,z+(index<2?-.69:.69));if(index>=2)sign.rotation.y=Math.PI;organizationLayer.add(sign);
      const agents=Array.isArray(dep.agents)?dep.agents.slice(0,4):[];
      agents.forEach((agent,agentIndex)=>{
       const sx=x+(agentIndex%2===0?-.62:.62);
-      const sz=z+(agentIndex<2?-.23:.22);
+      const sz=z+(agentIndex<2?-.31:.31);
       makeWorkstation(organizationLayer,sx,sz,color,agent.role,d,dep,agent);
      });
-     const hit=cube(organizationLayer,x,.14,z,2.45,.06,1.18,mat(color,.2,.4,true,.015));
+     const hit=cube(organizationLayer,x,.14,z,2.48,.06,1.55,mat(color,.2,.4,true,.015));
      hit.userData={kind:'department',director:d,room};pickables.push(hit);
     });
     const glow=new THREE.PointLight(color,5,3.8);glow.position.set(zone.x,1.8,zone.z);organizationLayer.add(glow);
@@ -301,13 +307,13 @@ async function loadCompanyBuilding(){
   }
   buildOrganizationFurniture();
   // Single continuous glass roof canopy, slightly raised to retain the office-building silhouette.
-  const roof=cube(building,0,2.25,-.1,12.35,.12,10.0,mat(0x53658c,.5,.25,true,.08));
-  const companySign=makeText('AI SLIDE STUDIO',0xa99aff);companySign.position.set(0,2.7,-4.75);companySign.scale.set(1.1,1.1,1);building.add(companySign);
+  const roof=cube(building,0,2.25,0,23.5,.12,18.9,mat(0x53658c,.5,.25,true,.045));
+  const companySign=makeText('AI SLIDE STUDIO',0xa99aff);companySign.position.set(0,2.7,-9.2);companySign.scale.set(1.1,1.1,1);building.add(companySign);
   function focusDirector(d,room=null){
-   if(!d){camera.position.set(13,11,15);controls.target.set(0,.6,0);renderCompanyDetail('Trụ sở công ty · Một mặt bằng','Bốn khối giám đốc cùng làm việc trên một mặt bằng mở, kết nối qua trung tâm điều phối. Chạm vào khu vực của từng giám đốc để xem phòng ban và Agent trực thuộc.',directorData.flatMap(x=>x.departments||[]));}
+   if(!d){camera.position.set(25,19,24);controls.target.set(0,.6,0);renderCompanyDetail('Trụ sở công ty · Một mặt bằng','Bốn giám đốc có văn phòng kính riêng ở bốn cánh công ty; các phòng ban Agent được tách thành từng phòng làm việc riêng quanh trung tâm điều phối.',directorData.flatMap(x=>x.departments||[]));}
    else{
     const dep=room!==null?d.departments?.[room]:null;
-    camera.position.set((zones[directorData.findIndex(x=>x.id===d.id)]?.x||0)+5,6,(zones[directorData.findIndex(x=>x.id===d.id)]?.z||0)+6);
+    camera.position.set((zones[directorData.findIndex(x=>x.id===d.id)]?.x||0)+8,7,(zones[directorData.findIndex(x=>x.id===d.id)]?.z||0)+(directorData.findIndex(x=>x.id===d.id)<2?7:-7));
     controls.target.set(zones[directorData.findIndex(x=>x.id===d.id)]?.x||0,.5,zones[directorData.findIndex(x=>x.id===d.id)]?.z||0);
     renderCompanyDetail(dep?.name||d.name+' · '+d.title,dep?.mission||d.mission,dep?[dep]:d.departments||[]);
    }
@@ -317,8 +323,8 @@ async function loadCompanyBuilding(){
   renderer.domElement.addEventListener('pointerup',onPointer);
   document.querySelectorAll('.floor-chip').forEach(b=>b.addEventListener('click',()=>{const d=directorData.find(x=>x.id===b.dataset.director);focusDirector(d||null);}));
   document.querySelector('#view-home').onclick=()=>focusDirector(null);
-  document.querySelector('#view-top').onclick=()=>{camera.position.set(0,19,.1);controls.target.set(0,.4,0);controls.update();};
-  document.querySelector('#view-reset').onclick=()=>{camera.position.set(13,11,15);controls.target.set(0,.6,0);controls.update();};
+  document.querySelector('#view-top').onclick=()=>{camera.position.set(0,36,.1);controls.target.set(0,.4,0);controls.update();};
+  document.querySelector('#view-reset').onclick=()=>{camera.position.set(25,19,24);controls.target.set(0,.6,0);controls.update();};
   let raf=0;function animate(){raf=requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}animate();
   const observer=new ResizeObserver(()=>{const nw=Math.max(stage.clientWidth,320),nh=stage.clientHeight||520;camera.aspect=nw/nh;camera.updateProjectionMatrix();renderer.setSize(nw,nh);});observer.observe(stage);
   companySceneApi={focusFloor:focusDirector,scene,renderer,camera,controls,setDirectors:(list)=>{directorData=list.map(d=>({...defaultCompany.directors.find(x=>x.id===d.id),...d}));buildOrganizationFurniture();}};if(pendingCompanyDirectors)companySceneApi.setDirectors(pendingCompanyDirectors);
