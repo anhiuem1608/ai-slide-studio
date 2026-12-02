@@ -370,7 +370,7 @@ async function loadCompanyBuilding(){
      cube(organizationLayer,x+.94,.39,front,.68,.62,.055,partition);
      cube(organizationLayer,x,.73,front,.58,.055,.055,officeFrame);
      addRoomDoor(organizationLayer,x,front,.72,.52,.21,index<2?1:-1,officeFrame,mat(0x76513b,.1,.78),.95);
-     cube(organizationLayer,x,.15,z-.78,2.5,.06,.05,mat(color,.25,.4,true,.72));
+     cube(organizationLayer,x,.235,z-.78,2.5,.025,.05,mat(color,.25,.4,true,.72));
      const sign=makeRoomText(dep.name,color);sign.position.set(x,1.08,z+(index<2?-.69:.69));if(index>=2)sign.rotation.y=Math.PI;organizationLayer.add(sign);
      const agents=Array.isArray(dep.agents)?dep.agents.slice(0,4):[];
      agents.forEach((agent,agentIndex)=>{
