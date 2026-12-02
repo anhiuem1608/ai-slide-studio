@@ -190,7 +190,7 @@ function publicError(error) {
 
 function normalizeDirectorStructure(value, fallback) {
   const source = value && typeof value === "object" ? value : {};
-  const departments = Array.isArray(source.departments) ? source.departments.slice(0, 4).map((department) => ({
+  const departments = Array.isArray(source.departments) ? source.departments.slice(0, 6).map((department) => ({
     name: cleanField(department?.name, 100) || "Phòng chuyên môn",
     mission: cleanField(department?.mission, 260),
     agents: Array.isArray(department?.agents) ? department.agents.slice(0, 4).map((agent) => ({
@@ -209,7 +209,7 @@ async function generateCompanyStructure(env) {
     { id: "openrouter", name: "OpenRouter", title: "Giám đốc sáng tạo & thiết kế", provider: "openrouter", mission: "Sáng tạo ý tưởng, thiết kế hình ảnh, bố cục Canva, kể chuyện và tương tác." }
   ];
   const proposals = await Promise.all(directors.map(async (director) => {
-    const prompt = "Bạn là " + director.name + ", giám đốc phụ trách " + director.title + " tại AI Slide Studio. Sứ mệnh: " + director.mission + "\nĐề xuất tối đa 3 phòng ban, mỗi phòng tối đa 3 Agent. Chỉ đề xuất vị trí cần thiết, có nhiệm vụ khác biệt, không trùng lặp. Trả lời tiếng Việt, chỉ JSON dạng {departments:[{name:string,mission:string,agents:[{role:string,task:string}]}]}. Không markdown.";
+    const prompt = "Bạn là " + director.name + ", giám đốc phụ trách " + director.title + " tại AI Slide Studio. Sứ mệnh: " + director.mission + "\nBạn có toàn quyền chủ động thiết kế nhân sự trong phạm vi bộ phận mình phụ trách. Đề xuất tối đa 6 phòng ban, mỗi phòng tối đa 4 Agent. Chỉ tạo vị trí thực sự cần thiết, phân biệt rõ nhiệm vụ, có thể đề xuất cơ cấu chuyên biệt theo sứ mệnh. Không cần hỏi người dùng. Chỉ đề xuất vị trí cần thiết, có nhiệm vụ khác biệt, không trùng lặp. Trả lời tiếng Việt, chỉ JSON dạng {departments:[{name:string,mission:string,agents:[{role:string,task:string}]}]}. Không markdown.";
     const raw = director.provider === "gemini" ? await callGemini(prompt, env) : await callProvider(director.provider, prompt, env);
     return { ...normalizeDirectorStructure(parseModelJson(raw), director), provider: director.provider };
   }));
@@ -239,7 +239,7 @@ export default {
     }
     if (url.pathname === "/api/company/structure") {
       if (request.method !== "POST" && request.method !== "GET") return json({ error: "Phương thức không được hỗ trợ." }, 405);
-      const organizationKey = "company:approved-organization:v1";
+      const organizationKey = "company:approved-organization:v2";
       if (request.method === "GET") {
         const saved = await env.CANVA_SESSIONS.get(organizationKey, "json");
         return saved ? json(saved) : json({ error: "Company organization has not been initialized." }, 404);
@@ -253,7 +253,7 @@ export default {
       if (missing.length) return json({ error: "Chưa đủ cấu hình cho ban điều hành: " + missing.join(", ") + "." }, 503);
       try {
         const result = await generateCompanyStructure(env);
-        const organization = { directors: result.directors, review: result.review, createdAt: new Date().toISOString() };
+        const organization = { version: 2, authority: "Bốn giám đốc được tự chủ đề xuất và tổ chức nhân sự trong phạm vi phụ trách; Gemini CEO phê duyệt cuối cùng.", directors: result.directors, review: result.review, createdAt: new Date().toISOString() };
         await env.CANVA_SESSIONS.put(organizationKey, JSON.stringify(organization));
         return json(organization);
       } catch (error) {
