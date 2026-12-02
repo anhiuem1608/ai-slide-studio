@@ -243,12 +243,6 @@ Chỉ trả về JSON hợp lệ, không Markdown, không thêm lời giải th�
         }
         return json({ ...deck, provider });
       } catch (error) {
-          console.error("Invalid Gemini response", error.message, payload.candidates?.[0]?.finishReason);
-          return json({ error: "AI trả về nội dung chưa đúng cấu trúc. Vui lòng bấm tạo lại." }, 502);
-        }
-
-        return json(deck);
-      } catch (error) {
         console.error("Generation request failed", provider, error?.name || "Error", error?.message || "");
         if (error?.message?.startsWith("PROVIDER_NOT_CONFIGURED:")) {
           const name = error.message.split(":")[1];
