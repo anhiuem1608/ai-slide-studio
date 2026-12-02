@@ -1,104 +1,120 @@
 # AI Slide Studio
 
-AI Slide Studio turns a short Vietnamese brief into a structured, classroom-ready slide outline that can be transferred into Canva.
+AI Slide Studio turns a short Vietnamese brief into a classroom-ready slide outline that can be sent to Canva.
 
-## Current MVP
+## Product
 
 - Responsive Vietnamese interface.
 - Required brief; subject, education level, and grade are optional.
-- Cloudflare Worker API at `/api/generate`.
-- Four-AI team orchestration: ChatGPT acts as CEO and hands-on slide lead; Gemini researches, Claude edits for pedagogy, and Grok contributes creative ideas and critique. The three specialists work in parallel, then ChatGPT synthesizes and writes the final slide deck.
-- Team status checks for all four required API keys; no DeepSeek integration.
-- Output validation and clearer handling for invalid requests, API limits, authentication errors, and timeouts.
-- Preview the generated slides and copy the complete content.
-- Canva Connect OAuth with PKCE, encrypted token storage, automatic access-token refresh, and a resumable design-generation job flow (requires Canva app credentials and account eligibility).
+- Supports all school subjects and education levels.
+- Generates 8–10 structured slides with teaching purpose, concise bullets, and Canva visual suggestions.
+- Preview and copy the complete slide content.
+- Canva Connect OAuth and design-generation workflow (requires Canva app credentials and account eligibility).
 
-## Deploy on Cloudflare Workers
+## Four-AI team (free-tier architecture)
 
-1. Connect this repository to a Cloudflare Worker using the existing `wrangler.jsonc`.
-2. Add `OPENAI_API_KEY`, `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, and `XAI_API_KEY` as Worker secrets for the full four-AI team.
-3. Optionally set `GEMINI_MODEL` to a model enabled for your Gemini API key. The current default is `gemini-3.1-flash-lite`.
-4. Deploy the Worker.
-5. Check `/api/health`, then create a test slide using `/api/generate`.
+The website uses four AI services:
 
-Never put provider API keys in frontend code or commit them to this repository. Store them as Cloudflare Worker secrets.
+1. **Gemini — CEO / coordinator**: analyzes the brief, assigns work, reviews contributions, and synthesizes the final slide deck.
+2. **Groq — research specialist**: gathers core concepts, examples, factual details, and common misconceptions.
+3. **Cloudflare Workers AI — pedagogical editor**: checks age/grade suitability, learning sequence, clarity, and assessment activities.
+4. **OpenRouter — creative reviewer**: suggests engaging openings, interactive activities, visual metaphors, and Canva layout ideas.
+
+The three specialist calls run concurrently. Gemini then creates the final deck. ChatGPT in the ChatGPT app can help the owner plan, review, and improve the project, but the website does not call the paid ChatGPT API.
+
+Free tiers have changing quotas and model availability. The app does not intentionally fall back to paid models. When a provider reaches a limit or is unavailable, the request returns an error for the user to retry later.
+
+## Cloudflare configuration
+
+Use the existing Worker and `wrangler.jsonc`.
+
+### Required Worker secrets
+
+- `GEMINI_API_KEY`
+- `GROQ_API_KEY`
+- `OPENROUTER_API_KEY`
+
+Cloudflare Workers AI uses the `AI` binding configured in `wrangler.jsonc`; it does not require a separate provider API key.
+
+Never put API keys in frontend code, GitHub, or chat. Store them only as Cloudflare Worker secrets.
+
+### Optional model overrides
+
+- `GEMINI_MODEL` — default `gemini-3.5-flash-lite`
+- `GROQ_MODEL` — default `openai/gpt-oss-120b`
+- `CLOUDFLARE_AI_MODEL` — default `@cf/zai-org/glm-4.7-flash`
+- `OPENROUTER_MODEL` — default `openrouter/free`
+
+Model IDs and free-tier access can change. Check the provider's current model catalog and the account's own limits before changing these values.
+
+## Deploy
+
+1. Add the three required secrets to the existing Cloudflare Worker.
+2. Confirm the Workers AI `AI` binding is present in the Worker settings (it is declared in `wrangler.jsonc`).
+3. Deploy the latest `main` branch to the existing Worker.
+4. Open `/api/health` and `/api/providers` to verify the deployment and provider configuration.
+5. Submit a small test brief and inspect the generated deck before using Canva.
 
 ## API
 
 ### `GET /api/health`
 
-Returns a small health response identifying the service and version.
+Returns service name and version.
 
-### `POST /api/generate`
+### `GET /api/providers`
 
-Example request:
+Returns configuration status for Gemini, Groq, Cloudflare Workers AI, OpenRouter, and the complete team. It does not expose secrets.
+
+### `POST /api/team/generate`
+
+Example:
 
 ```json
 {
+  "mode": "team",
   "request": "Tạo bài giảng về vòng tuần hoàn của nước, có ví dụ thực tế và câu hỏi tương tác.",
   "subject": "Khoa học tự nhiên",
   "level": "THCS",
-  "grade": "Lớp 6",
-  "provider": "gemini"
+  "grade": "Lớp 6"
 }
 ```
 
-Only `request` is required. The other fields are optional. The response contains a title and an array of slides with `title`, `purpose`, `bullets`, and `visual_suggestion`. The website uses `POST /api/team/generate` to run the four-AI workflow. The legacy `/api/generate` single-provider endpoint remains available for testing.
+Only `request` is required. The other fields are optional.
 
-## AI providers
+### `POST /api/generate`
 
-- Gemini uses the Google Generative Language API.
-- Claude uses Anthropic Messages API with JSON-schema constrained output.
-- Grok uses the xAI Responses API with structured JSON output.
-- Each provider is optional and requires its own paid/API account and API key. The app never sends API keys to the browser.
+Single-provider testing endpoint. Accepted `provider` values: `gemini`, `groq`, `cloudflare`, `openrouter`.
 
-## Roadmap
+The response includes a title and slides with `title`, `purpose`, `bullets`, and `visual_suggestion`.
 
-1. Verify the deployed Worker and real Gemini generation using the configured API key.
-2. Improve the visual slide editor and provide multiple presentation styles.
-3. Complete Canva Developer app setup, add the OAuth credentials to Cloudflare, then test Canva authorization and generation end to end.
-4. Add project saving, export, and slide quality checks.
+## Canva integration
 
-## Canva integration status
+The Canva Connect backend supports OAuth 2.0 Authorization Code + PKCE, encrypted token storage in KV, automatic access-token refresh, and resumable design-generation jobs.
 
-The app can generate structured slide content immediately. The Canva Connect backend and UI flow are implemented, but direct design creation remains inactive until Canva Developer app credentials are configured and the connected account has the required capability. It has not yet passed an end-to-end test with a real Canva account.
+Required Cloudflare secrets after creating a Canva Developer app:
 
+- `CANVA_CLIENT_ID`
+- `CANVA_CLIENT_SECRET`
+- `SESSION_SECRET`
 
-## Canva Connect integration (2026-12-02)
+KV binding: `CANVA_SESSIONS`.
 
-The Worker now includes a backend OAuth 2.0 Authorization Code + PKCE flow and Canva design-generation routes.
+OAuth redirect URL:
 
-### Cloudflare configuration
-- KV namespace binding: `CANVA_SESSIONS`
-- Secret binding: `SESSION_SECRET` (generated and stored in Cloudflare)
-- Required Canva secrets still to be added after creating the Canva Developer app:
-  - `CANVA_CLIENT_ID`
-  - `CANVA_CLIENT_SECRET`
-
-### Canva Developer app setup
-Create a **public or private user app** (not a service app), enable the **Canva REST APIs** integration method, then register this exact OAuth redirect URL in the Canva Developer Portal:
-
-```
+```text
 https://ai-slide-studio.h9w2p65myd.workers.dev/api/canva/callback
 ```
 
-Enable both `design:content:write` and `profile:read` scopes. The app uses the public/private user OAuth flow with PKCE. The connected account must also have Canva AI and Magic Design eligibility for the `design_generation` capability.
+Canva design generation remains dependent on Canva account capability and API availability. The integration has not been verified end to end with a real Canva account. Never put the Canva client secret in the browser, GitHub, or chat.
 
-After creating the app, add `CANVA_CLIENT_ID` and `CANVA_CLIENT_SECRET` as Worker secrets. Never put the client secret in browser code, GitHub, or chat.
+## Current implementation status
 
-### Endpoints
-- `GET /api/canva/connect` — begin Canva OAuth
-- `GET /api/canva/callback` — validate state and exchange authorization code
-- `GET /api/canva/status` — connection status for this browser session
-- `POST /api/canva/disconnect` — disconnect this browser session
-- `POST /api/canva/generate` — request a Canva presentation from a generated slide outline
-- `GET /api/canva/jobs/:jobId` — poll Canva generation
+- [x] Replaced legacy ChatGPT/Claude/Grok team orchestration in source with Gemini/Groq/Cloudflare Workers AI/OpenRouter.
+- [x] Added Cloudflare Workers AI binding to `wrangler.jsonc`.
+- [x] Updated website team labels and provider status checks.
+- [ ] Add `GROQ_API_KEY` and `OPENROUTER_API_KEY` as Cloudflare Worker secrets.
+- [ ] Deploy the latest code to the existing Cloudflare Worker.
+- [ ] Run live API tests for all four providers and the full team workflow.
+- [ ] Verify Canva authorization and generation end to end.
 
-Tokens are encrypted before being stored in Cloudflare KV. The OAuth state and PKCE verifier are short-lived. Expiring access tokens are refreshed automatically, including storage of the rotated refresh token.
-
-### Important Canva API limitation
-The current implementation uses Canva's Design Generation API (`POST /v1/generations`) to create editable presentations from a brief and slide outline. The app checks `GET /v1/users/me/capabilities` before enabling generation; the connected Canva account must include the `design_generation` capability. Canva currently documents this API as **Preview** and says public integrations using it will not pass Canva's public app review. It also requires the user's `design_generation` capability and Canva AI credits. Treat this as a private/testing integration until Canva makes the API generally available or an approved stable import workflow replaces it.
-
-### Deployment status
-Backend OAuth and generation code has been uploaded to the Cloudflare Worker and a deployment was created. End-to-end Canva authorization cannot be completed until the Developer app is created and its client credentials are configured. The browser UI exposes the connect and generate actions directly from `public/index.html`. The Worker serves the static assets without rewriting the HTML.
-\n\n## Four-AI orchestration\n\nThe web form submits to `POST /api/team/generate`. ChatGPT first writes the team brief and assigns the specialist tasks. Gemini, Claude, and Grok then work concurrently. ChatGPT receives all three contributions, reviews and synthesizes them, and returns the validated final deck. Configure `OPENAI_API_KEY`, `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, and `XAI_API_KEY` as Cloudflare Worker secrets. Optional model overrides: `OPENAI_MODEL`, `GEMINI_MODEL`, `CLAUDE_MODEL`, and `XAI_MODEL`. The current OpenAI default is `gpt-6.2-astra`.\n
+The GitHub source update does not automatically deploy the Cloudflare Worker.
