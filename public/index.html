@@ -475,7 +475,8 @@ async function loadCompanyBuilding(){
     if(director)await walkActor(item.actor,routeToDirector(item.actor,director));
    }
    // Directors visit any required partner, return to their own office, then report to Gemini CEO.
-   for(const item of agents){
+   const directorReports=[...new Map(agents.map(item=>[item.assignment.directorId,item])).values()];
+   for(const item of directorReports){
     const source=directors[item.assignment.directorId];
     const otherId=(item.assignment.collaboratesWith||[]).find(id=>directors[id]&&id!==item.assignment.directorId);
     if(source&&otherId){
