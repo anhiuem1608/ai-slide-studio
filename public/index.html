@@ -538,7 +538,7 @@ async function loadCompanyBuilding(){
     controls.update();renderer.render(scene,camera);
    }animate();
   const observer=new ResizeObserver(()=>{const nw=Math.max(stage.clientWidth,320),nh=stage.clientHeight||520;camera.aspect=nw/nh;camera.updateProjectionMatrix();renderer.setSize(nw,nh);});observer.observe(stage);
-  companySceneApi={focusFloor:focusDirector,scene,renderer,camera,controls,runWorkflow:runCompanyWorkflow,setDirectors:(list)=>{directorData=list.map(d=>({...defaultCompany.directors.find(x=>x.id===d.id),...d}));buildOrganizationFurniture();if(pendingCompanyWorkflow?.length)runCompanyWorkflow(pendingCompanyWorkflow);}};if(pendingCompanyDirectors)companySceneApi.setDirectors(pendingCompanyDirectors);if(pendingCompanyWorkflow?.length)runCompanyWorkflow(pendingCompanyWorkflow);
+  companySceneApi={focusFloor:focusDirector,scene,renderer,camera,controls,runWorkflow:runCompanyWorkflow,setDirectors:(list)=>{directorData=list.map(d=>({...defaultCompany.directors.find(x=>x.id===d.id),...d}));buildOrganizationFurniture();if(pendingCompanyWorkflow?.length)runCompanyWorkflow(pendingCompanyWorkflow);}};if(pendingCompanyDirectors)companySceneApi.setDirectors(pendingCompanyDirectors);else if(pendingCompanyWorkflow?.length)runCompanyWorkflow(pendingCompanyWorkflow);
   renderCompanyDetail('Trụ sở công ty · Một mặt bằng','Kéo để xoay toàn bộ công ty, chụm hai ngón tay để thu phóng. Chọn một trong bốn khu giám đốc để xem các phòng ban và Agent.');
  }catch(error){stage.innerHTML='<div class="ai-fallback">Không tải được mô hình trụ sở 3D. Sơ đồ tổ chức vẫn có thể xem bên dưới.</div>';console.warn('3D company building unavailable',error);}
 }
