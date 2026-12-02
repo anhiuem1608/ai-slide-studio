@@ -46,7 +46,7 @@ async function readResponse(response, provider) {
   if (!response.ok) {
     console.error(provider + " API error", response.status, payload?.error?.message || payload?.message || "Unknown error");
     if (response.status === 429) throw new Error(provider + "_RATE_LIMIT");
-    throw new Error(provider + "_API_ERROR");
+    throw new Error(provider + "_API_ERROR_" + response.status);
   }
   return payload;
 }
@@ -98,9 +98,13 @@ async function callCloudflare(prompt, env) {
     max_tokens: 4500,
     temperature: 0.45
   });
-  const raw = typeof result === "string" ? result : (result?.response || result?.output || result?.result || "");
-  if (!raw) throw new Error("Cloudflare_EMPTY_RESPONSE");
-  return String(raw).trim();
+  const raw = typeof result === "string" ? result :
+    (result?.response || result?.output || result?.result ||
+     result?.choices?.[0]?.message?.content ||
+     result?.content?.[0]?.text || "");
+  const normalized = Array.isArray(raw) ? raw.map(part => typeof part === "string" ? part : (part?.text || "")).join("") : raw;
+  if (!normalized || !String(normalized).trim()) throw new Error("Cloudflare_EMPTY_RESPONSE");
+  return String(normalized).trim();
 }
 async function callOpenRouter(prompt, env) {
   if (!env.OPENROUTER_API_KEY) throw new Error("PROVIDER_NOT_CONFIGURED:OpenRouter");
@@ -217,7 +221,16 @@ function publicError(error) {
   const message = String(error?.message || "");
   if (message.startsWith("PROVIDER_NOT_CONFIGURED:")) return message.split(":")[1] + " chưa được cấu hình.";
   if (message.endsWith("_RATE_LIMIT")) return "AI " + message.replace("_RATE_LIMIT", "") + " đã hết hạn mức tạm thời. Hãy thử lại sau.";
-  if (message.endsWith("_EMPTY_RESPONSE")) return "Một AI không trả về nội dung. Vui lòng thử lại.";
+  const emptyMatch = message.match(/^(Gemini|Groq|Cloudflare|OpenRouter)_EMPTY_RESPONSE$/);
+  if (emptyMatch) return "AI " + emptyMatch[1] + " đã phản hồi nhưng không gửi nội dung. Có thể model đang quá tải hoặc trả sai định dạng. Hãy thử lại.";
+  const apiMatch = message.match(/^(Gemini|Groq|Cloudflare|OpenRouter)_API_ERROR_(\\d{3})$/);
+  if (apiMatch) {
+    const status = Number(apiMatch[2]);
+    if (status === 401 || status === 403) return "AI " + apiMatch[1] + " từ chối xác thực (HTTP " + status + "). Hãy kiểm tra API key hoặc quyền truy cập model trong Cloudflare.";
+    if (status === 404) return "Không tìm thấy model hoặc endpoint của AI " + apiMatch[1] + " (HTTP 404). Cần kiểm tra tên model.";
+    if (status === 429) return "AI " + apiMatch[1] + " đã hết hạn mức hoặc bị giới hạn tần suất (HTTP 429). Hãy thử lại sau.";
+    return "AI " + apiMatch[1] + " đang gặp lỗi từ dịch vụ (HTTP " + status + "). Hãy thử lại sau.";
+  }
   if (message.endsWith("_API_ERROR")) return "Một dịch vụ AI đang gặp lỗi kết nối. Vui lòng thử lại.";
   if (message === "INVALID_PROVIDER") return "Nhà cung cấp AI không hợp lệ.";
   if (message === "INVALID_DECK") return "Bộ slide AI trả về chưa đạt cấu trúc yêu cầu. Hãy thử lại.";
