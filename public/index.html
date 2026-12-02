@@ -189,6 +189,13 @@ async function loadCompanyBuilding(){
   const exteriorWall=mat(0x66748b,.08,.92),windowGlass=mat(0x8fc5e8,.22,.18,true,.58),windowFrame=mat(0x25344d,.65,.28);
   // A large, single-floor headquarters with a solid exterior facade, inset-style windows and landscaped edges.
   cube(building,0,0,0,23.8,.3,19.2,mat(0x283653,.55,.35));
+  // Finished single-floor interior with stone tiles and fine grout lines.
+  const mainFloor=mat(0x8993a5,.18,.62),grout=mat(0x56647c,.12,.82),floorTrim=mat(0x46536d,.35,.48);
+  cube(building,0,.163,0,23.45,.026,18.85,mainFloor);
+  for(let x=-11.1;x<=11.1;x+=1.35)cube(building,x,.179,0,.018,.008,18.78,grout);
+  for(let z=-8.85;z<=8.85;z+=1.35)cube(building,0,.179,z,23.35,.008,.018,grout);
+  cube(building,0,.19,-9.34,23.35,.035,.12,floorTrim);cube(building,0,.19,9.34,23.35,.035,.12,floorTrim);
+  cube(building,-11.55,.19,0,.12,.035,18.65,floorTrim);cube(building,11.55,.19,0,.12,.035,18.65,floorTrim);
   cube(building,0,.18,-9.55,23.7,.08,.12,edge);
   cube(building,0,.18,9.55,23.7,.08,.12,edge);
   cube(building,-11.82,.18,0,.12,.08,19.0,edge);cube(building,11.82,.18,0,.12,.08,19.0,edge);
@@ -303,6 +310,18 @@ async function loadCompanyBuilding(){
    cube(parent,x,.385,z+.1*facing,.16,.012,.1,mat(0x1c263a,.1,.45));
    makeEmployee(parent,x,z+.29*facing,color,role,director,department,agent,false,facing);
   }
+  function addRoomDoor(parent,x,z,width,height,bottomY,frontSign,frameMaterial,doorMaterial,openAngle=.92){
+   // Solid hinged door left slightly open, with frame, handle and hinge pins.
+   const frameY=bottomY+height/2;
+   cube(parent,x-width/2-.045,frameY,z,.09,height+.08,.09,frameMaterial);
+   cube(parent,x+width/2+.045,frameY,z,.09,height+.08,.09,frameMaterial);
+   cube(parent,x,bottomY+height+.035,z,width+.18,.08,.09,frameMaterial);
+   const hinge=new THREE.Group();hinge.position.set(x-width/2,bottomY,z);hinge.rotation.y=frontSign>0?openAngle:-openAngle;parent.add(hinge);
+   cube(hinge,width/2,height/2,0,width,height,.055,doorMaterial);
+   const handle=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),mat(0xd8c18b,.72,.28));handle.position.set(width-.09,height*.52,.045);hinge.add(handle);
+   const pinMat=mat(0xc5ccd8,.72,.3);
+   for(const yy of [height*.18,height*.82]){const pin=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.07,8),pinMat);pin.position.set(0,yy,0);hinge.add(pin);}
+  }
   function buildOrganizationFurniture(){
    while(organizationLayer.children.length)organizationLayer.remove(organizationLayer.children[0]);
    pickables.length=0;employeeActors.length=0;
@@ -310,7 +329,7 @@ async function loadCompanyBuilding(){
     const zone=zones[index],color=d.color||[0x9c8cff,0xf4a261,0x61a8ff,0x4dd6c2][index];
     const officeZ=zone.z+(index<2?-3.15:3.15);
     // A private, enclosed solid-wall office for each director, physically separated from Agent work areas.
-    const officeFloor=cube(organizationLayer,zone.x,.035,officeZ,2.65,.07,2.05,mat(0x354666,.45,.38));
+    const officeFloor=cube(organizationLayer,zone.x,.195,officeZ,2.65,.045,2.05,mat(0x354666,.45,.38));
     const officeWall=mat(0x46536d,.08,.92),officeFrame=mat(0x8294bd,.35,.72);
     const wallY=.72,wallH=1.42,wallT=.07;
     cube(organizationLayer,zone.x,wallY,officeZ-.99,2.65,wallH,wallT,officeWall);
@@ -321,6 +340,7 @@ async function loadCompanyBuilding(){
     cube(organizationLayer,zone.x-.91,wallY,frontZ,.83,wallH,wallT,officeWall);
     cube(organizationLayer,zone.x+.91,wallY,frontZ,.83,wallH,wallT,officeWall);
     cube(organizationLayer,zone.x,1.39,frontZ,.98,.07,wallT,officeFrame);
+    addRoomDoor(organizationLayer,zone.x,frontZ,.78,1.08,.21,index<2?1:-1,officeFrame,mat(0x694b3b,.12,.72),.78);
     for(const px of [zone.x-1.29,zone.x+1.29]){
      cube(organizationLayer,px,1.43,officeZ,.09,.09,2.05,officeFrame);
     }
@@ -339,7 +359,7 @@ async function loadCompanyBuilding(){
      const col=room%2,row=Math.floor(room/2);
      const x=zone.x+(col===0?-2.72:2.72);
      const z=(index<2?-1:1)*(5.35-row*1.82);
-     cube(organizationLayer,x,.075,z,2.58,.08,1.62,mat(0x34435e,.28,.55));
+     cube(organizationLayer,x,.195,z,2.58,.045,1.62,mat(0x34435e,.28,.55));
      const partition=mat(0x505d75,.05,.94);
      cube(organizationLayer,x,.39,z-.79,2.58,.62,.055,partition);
      cube(organizationLayer,x-1.27,.39,z,.055,.62,1.62,partition);
@@ -349,6 +369,7 @@ async function loadCompanyBuilding(){
      cube(organizationLayer,x-.94,.39,front,.68,.62,.055,partition);
      cube(organizationLayer,x+.94,.39,front,.68,.62,.055,partition);
      cube(organizationLayer,x,.73,front,.58,.055,.055,officeFrame);
+     addRoomDoor(organizationLayer,x,front,.72,.52,.21,index<2?1:-1,officeFrame,mat(0x76513b,.1,.78),.95);
      cube(organizationLayer,x,.15,z-.78,2.5,.06,.05,mat(color,.25,.4,true,.72));
      const sign=makeRoomText(dep.name,color);sign.position.set(x,1.08,z+(index<2?-.69:.69));if(index>=2)sign.rotation.y=Math.PI;organizationLayer.add(sign);
      const agents=Array.isArray(dep.agents)?dep.agents.slice(0,4):[];
