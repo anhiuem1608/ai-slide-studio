@@ -40,12 +40,126 @@ function normalizeDeck(value) {
   };
 }
 
+const DECK_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["title", "slides"],
+  properties: {
+    title: { type: "string" },
+    slides: {
+      type: "array",
+      minItems: 5,
+      maxItems: 12,
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["title", "purpose", "bullets", "visual_suggestion"],
+        properties: {
+          title: { type: "string" },
+          purpose: { type: "string" },
+          bullets: { type: "array", items: { type: "string" } },
+          visual_suggestion: { type: "string" }
+        }
+      }
+    }
+  }
+};
+
+async function callTextModel(provider, prompt, env) {
+  if (provider === "claude") {
+    if (!env.ANTHROPIC_API_KEY) throw new Error("PROVIDER_NOT_CONFIGURED:Claude");
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-api-key": env.ANTHROPIC_API_KEY,
+        "anthropic-version": "2023-06-01"
+      },
+      body: JSON.stringify({
+        model: cleanField(env.CLAUDE_MODEL, 100) || "claude-opus-5-5",
+        max_tokens: 7000,
+        messages: [{ role: "user", content: prompt }],
+        output_config: { format: { type: "json_schema", schema: DECK_SCHEMA } }
+      }),
+      signal: AbortSignal.timeout(60000)
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      console.error("Claude API error", response.status, payload?.error?.message || "Unknown error");
+      throw new Error(response.status === 429 ? "AI đang quá tải hoặc đã hết hạn mức Claude." : "Claude API chưa phản hồi thành công.");
+    }
+    const raw = (payload.content || []).filter((part) => part.type === "text").map((part) => part.text || "").join("").trim();
+    if (!raw) throw new Error("Claude chưa trả về nội dung.");
+    return raw;
+  }
+
+  if (provider === "grok") {
+    if (!env.XAI_API_KEY) throw new Error("PROVIDER_NOT_CONFIGURED:Grok");
+    const response = await fetch("https://api.x.ai/v1/responses", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "authorization": "Bearer " + env.XAI_API_KEY
+      },
+      body: JSON.stringify({
+        model: cleanField(env.XAI_MODEL, 100) || "grok-4.7",
+        input: [{ role: "user", content: [{ type: "input_text", text: prompt }] }],
+        text: { format: { type: "json_object" } },
+        max_output_tokens: 7000
+      }),
+      signal: AbortSignal.timeout(60000)
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      console.error("xAI API error", response.status, payload?.error?.message || "Unknown error");
+      throw new Error(response.status === 429 ? "Grok đang quá tải hoặc đã hết hạn mức." : "Grok API chưa phản hồi thành công.");
+    }
+    const raw = (payload.output || []).flatMap((item) => item.content || []).filter((part) => part.type === "output_text" || part.type === "text").map((part) => part.text || "").join("").trim();
+    if (!raw) throw new Error("Grok chưa trả về nội dung.");
+    return raw;
+  }
+
+  if (provider !== "gemini") throw new Error("INVALID_PROVIDER");
+  if (!env.GEMINI_API_KEY) throw new Error("PROVIDER_NOT_CONFIGURED:Gemini");
+  const model = cleanField(env.GEMINI_MODEL, 100) || "gemini-3.1-flash-lite";
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { responseMimeType: "application/json", temperature: 0.55, maxOutputTokens: 7000 }
+      }),
+      signal: AbortSignal.timeout(45000)
+    }
+  );
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    console.error("Gemini API error", response.status, payload?.error?.message || "Unknown error");
+    throw new Error(response.status === 429 ? "Gemini đang quá tải hoặc đã hết hạn mức." : "Gemini API chưa phản hồi thành công.");
+  }
+  const raw = payload.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("").trim();
+  if (!raw) throw new Error("Gemini chưa tạo được nội dung.");
+  return raw;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
     const canvaResponse = await handleCanvaRequest(request, env);
     if (canvaResponse) return canvaResponse;
+
+    if (url.pathname === "/api/providers" && request.method === "GET") {
+      return json({
+        providers: {
+          gemini: Boolean(env.GEMINI_API_KEY),
+          claude: Boolean(env.ANTHROPIC_API_KEY),
+          grok: Boolean(env.XAI_API_KEY)
+        }
+      });
+    }
 
     if (url.pathname === "/api/health") {
       return json({ ok: true, service: "AI Slide Studio", version: "1.2.0" });
@@ -54,10 +168,6 @@ export default {
     if (url.pathname === "/api/generate") {
       if (request.method !== "POST") {
         return json({ error: "Phương thức không được hỗ trợ." }, 405);
-      }
-
-      if (!env.GEMINI_API_KEY) {
-        return json({ error: "Hệ thống chưa được cấu hình GEMINI_API_KEY trên Cloudflare Worker." }, 503);
       }
 
       let input;
@@ -82,7 +192,10 @@ export default {
       const subject = cleanField(input.subject, 100) || "Không chỉ định";
       const level = cleanField(input.level, 80) || "Không chỉ định";
       const grade = cleanField(input.grade, 80) || "Không chỉ định";
-      const model = cleanField(env.GEMINI_MODEL, 100) || "gemini-3.1-flash-lite";
+      const provider = cleanField(input.provider, 20).toLowerCase() || "gemini";
+      if (!["gemini", "claude", "grok"].includes(provider)) {
+        return json({ error: "Nhà cung cấp AI không hợp lệ." }, 400);
+      }
 
       const prompt = `Bạn là chuyên gia thiết kế bài giảng, phương pháp sư phạm và trình bày trực quan cho học sinh Việt Nam.
 
@@ -120,66 +233,32 @@ Chỉ trả về JSON hợp lệ, không Markdown, không thêm lời giải th�
 }`;
 
       try {
-        const response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-          {
-            method: "POST",
-            headers: {
-              "content-type": "application/json",
-              "x-goog-api-key": env.GEMINI_API_KEY
-            },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: {
-                responseMimeType: "application/json",
-                temperature: 0.55,
-                maxOutputTokens: 7000
-              }
-            }),
-            signal: AbortSignal.timeout(45000)
-          }
-        );
-
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok) {
-          console.error("Gemini API error", response.status, payload?.error?.message || "Unknown error");
-          if (response.status === 400 || response.status === 404) {
-            return json({ error: "Cấu hình model Gemini không hợp lệ hoặc model chưa được bật. Hãy kiểm tra GEMINI_MODEL trên Cloudflare." }, 502);
-          }
-          if (response.status === 401 || response.status === 403) {
-            return json({ error: "Gemini API key không hợp lệ hoặc chưa có quyền sử dụng API." }, 502);
-          }
-          if (response.status === 429) {
-            return json({ error: "AI đang quá tải hoặc đã hết hạn mức. Vui lòng thử lại sau." }, 503);
-          }
-          return json({ error: "Dịch vụ AI chưa phản hồi thành công. Vui lòng thử lại sau." }, 502);
-        }
-
-        const raw = payload.candidates?.[0]?.content?.parts
-          ?.map((part) => part.text || "")
-          .join("")
-          .trim();
-
-        if (!raw) {
-          console.error("Gemini returned no text", payload.promptFeedback || payload.candidates?.[0]?.finishReason);
-          return json({ error: "AI chưa tạo được nội dung. Hãy thử mô tả yêu cầu cụ thể hơn." }, 502);
-        }
-
+        const raw = await callTextModel(provider, prompt, env);
         let deck;
         try {
           deck = normalizeDeck(parseModelJson(raw));
         } catch (error) {
+          console.error("Invalid AI response", provider, error.message);
+          return json({ error: "AI trả về nội dung chưa đúng cấu trúc. Vui lòng bấm tạo lại." }, 502);
+        }
+        return json({ ...deck, provider });
+      } catch (error) {
           console.error("Invalid Gemini response", error.message, payload.candidates?.[0]?.finishReason);
           return json({ error: "AI trả về nội dung chưa đúng cấu trúc. Vui lòng bấm tạo lại." }, 502);
         }
 
         return json(deck);
       } catch (error) {
-        console.error("Generation request failed", error?.name || "Error", error?.message || "");
+        console.error("Generation request failed", provider, error?.name || "Error", error?.message || "");
+        if (error?.message?.startsWith("PROVIDER_NOT_CONFIGURED:")) {
+          const name = error.message.split(":")[1];
+          return json({ error: name + " chưa được cấu hình API key trên Cloudflare." }, 503);
+        }
+        if (error?.message === "INVALID_PROVIDER") return json({ error: "Nhà cung cấp AI không hợp lệ." }, 400);
         if (error?.name === "TimeoutError" || error?.name === "AbortError") {
           return json({ error: "AI phản hồi quá lâu. Vui lòng thử lại." }, 504);
         }
-        return json({ error: "Không thể kết nối dịch vụ AI. Vui lòng kiểm tra kết nối và thử lại." }, 502);
+        return json({ error: error?.message || "Không thể kết nối dịch vụ AI. Vui lòng thử lại." }, 502);
       }
     }
 
