@@ -168,49 +168,17 @@ async function generateTeamDeck({ requestText, subject, level, grade, env }) {
       name: dep.name, agents: (dep.agents || []).map(agent => agent.role)
     }))
   }));
-  let directionRaw;
-  try {
-    directionRaw = await callGeminiWithRetry(
-    "Bạn là Gemini, CEO kiêm điều phối trưởng của AI Slide Studio. Phân tích yêu cầu và giao nhiệm vụ cho 3 giám đốc: Groq nghiên cứu kiến thức, Cloudflare Workers AI biên tập sư phạm, OpenRouter phản biện sáng tạo. Hãy chọn đúng phòng ban và Agent đã được duyệt trong cơ cấu; không tự bịa tên nhân sự. Mỗi giám đốc có thể giao từ 1 đến 3 nhiệm vụ cho các phòng ban/Agent khác nhau trong khối, chỉ chọn những vị trí thực sự cần. Xác định phòng ban nào cần phối hợp trực tiếp với phòng ban nào. Đề xuất cấu trúc bài học và tiêu chí chất lượng. Chưa tạo slide cuối cùng. Chỉ trả JSON hợp lệ dạng {summary:string,assignments:[{directorId:string,departmentName:string,agentRole:string,task:string,collaboratesWith:string[]}]}. directorId chỉ được là groq, cloudflare hoặc openrouter.\nCƠ CẤU NHÂN SỰ ĐÃ DUYỆT:\n" + JSON.stringify(allWorkforce) + "\n\n" + brief,
-      env
-    );
-  } catch (error) {
-    if (!String(error?.message || "").startsWith("Gemini_API_ERROR_503")) throw error;
-    console.warn("Gemini CEO planning unavailable; using a lightweight default plan:", error.message);
-    directionRaw = JSON.stringify({ summary: "Gemini đang tạm quá tải; hệ thống dùng phương án điều phối dự phòng để các nhóm chuyên môn vẫn làm việc.", assignments: [] });
-  }
-  let direction = directionRaw;
-  let directionPlan = null;
-  try { directionPlan = parseModelJson(directionRaw); direction = JSON.stringify(directionPlan); } catch {}
-  // Cost-saving collaboration: reuse the existing three specialist calls; do not add another model round.
-  // Groq researches first. Cloudflare reads and critiques Groq's findings. OpenRouter reads both prior outputs.
-  const groqWork = await callGroq(agentPrompt(
-    "Groq – nghiên cứu nội dung",
-    "Hệ thống hóa kiến thức cốt lõi, khái niệm, ví dụ, dữ kiện và các hiểu lầm phổ biến; chỉ nêu điều có cơ sở. Ghi rõ điểm nào cần chuyên gia sư phạm kiểm tra.",
-    brief,
-    direction + "\\nNHÂN SỰ ĐƯỢC GIAO QUYỀN TRONG KHỐI:\\n" + workforce("groq")
-  ), env);
-  const pedagogyWork = await callCloudflare(agentPrompt(
-    "Cloudflare Workers AI – biên tập sư phạm và phản biện nghiên cứu",
-    "Đọc kỹ kết quả nghiên cứu của Groq bên dưới. Hãy chỉ ra nội dung đúng/chưa rõ/cần kiểm chứng; điều chỉnh theo cấp học, trình tự dạy học; đề xuất câu hỏi và hoạt động. Không chỉ lặp lại kết quả của Groq.",
-    brief,
-    direction + "\\nNHÂN SỰ ĐƯỢC GIAO QUYỀN TRONG KHỐI:\\n" + workforce("cloudflare") +
-    "\\n\\nKẾT QUẢ GROQ – HÃY ĐỌC VÀ PHẢN BIỆN TRỰC TIẾP:\\n" + groqWork
-  ), env);
-  let creativeResult;
-  try {
-    creativeResult = await callOpenRouter(agentPrompt(
-      "OpenRouter – giám đốc sáng tạo, phản biện liên phòng ban",
-      "Đọc cả nghiên cứu của Groq và đánh giá sư phạm của Cloudflare. Phát hiện mâu thuẫn, điểm khô khan hoặc khó hiểu; đề xuất cách giải thích/hình ảnh/bố cục và hoạt động sáng tạo nhưng không làm sai kiến thức. Nêu rõ đề xuất nào đang phản biện hoặc cải thiện ý của hai nhóm trước.",
-      brief,
-      direction + "\\nNHÂN SỰ ĐƯỢC GIAO QUYỀN TRONG KHỐI:\\n" + workforce("openrouter") +
-      "\\n\\nKẾT QUẢ GROQ – NGHIÊN CỨU:\\n" + groqWork +
-      "\\n\\nKẾT QUẢ CLOUDFLARE – PHẢN BIỆN SƯ PHẠM:\\n" + pedagogyWork
-    ), env);
-  } catch (error) {
-    console.error("OpenRouter specialist unavailable; continuing without its contribution:", error?.message || "unknown error");
-    creativeResult = { text: "OpenRouter tạm thời không trả nội dung. Gemini sẽ tự đảm nhiệm phần sáng tạo dựa trên nghiên cứu của Groq và đánh giá sư phạm của Cloudflare.", model: "unavailable" };
-  }
+  // Deterministic CEO delegation avoids an extra model round before work begins.
+  const directionPlan = { summary: "Gemini CEO phân công ba khối chuyên môn làm việc song song.", assignments: [] };
+  const direction = JSON.stringify(directionPlan);
+  const [groqWork, pedagogyWork, creativeResult] = await Promise.all([
+    callGroq(agentPrompt("Groq – nghiên cứu nội dung", "Nghiên cứu kiến thức cốt lõi, khái niệm, ví dụ, dữ kiện và hiểu lầm phổ biến; chỉ nêu điều có cơ sở.", brief, direction + "\nNHÂN SỰ:\n" + workforce("groq")), env),
+    callCloudflare(agentPrompt("Cloudflare Workers AI – biên tập sư phạm", "Phân tích độc lập yêu cầu. Đề xuất mục tiêu, trình tự dạy học, cách giải thích phù hợp cấp học, câu hỏi và hoạt động. Không bịa dữ kiện.", brief, direction + "\nNHÂN SỰ:\n" + workforce("cloudflare")), env),
+    callOpenRouter(agentPrompt("OpenRouter – giám đốc sáng tạo", "Phân tích độc lập yêu cầu. Đề xuất mở bài hấp dẫn, ví dụ trực quan, hình ảnh, bố cục Canva và hoạt động tương tác; không làm sai kiến thức.", brief, direction + "\nNHÂN SỰ:\n" + workforce("openrouter")), env).catch(error => {
+      console.error("OpenRouter unavailable; continuing without its contribution:", error?.message || "unknown error");
+      return { text: "OpenRouter tạm thời không trả nội dung. Gemini sẽ đảm nhiệm phần sáng tạo dựa trên các kết quả còn lại.", model: "unavailable" };
+    })
+  ]);
   const creativeWork = creativeResult.text;
   const finalPrompt = "Bạn là Gemini, CEO kiêm người chịu trách nhiệm cuối cùng về chất lượng. Tổng hợp yêu cầu và đóng góp của Groq, Cloudflare Workers AI, OpenRouter. Đối chiếu, loại bỏ ý trùng lặp hoặc thiếu chắc chắn; tạo bộ slide hoàn chỉnh bằng tiếng Việt. Tạo 8–10 slide theo mạch sư phạm tự nhiên, 2–5 gạch đầu dòng ngắn mỗi slide, ví dụ cụ thể và gợi ý hình ảnh/bố cục Canva rõ ràng. Có mở bài, mục tiêu, kiến thức, hoạt động/ví dụ, tổng kết và câu hỏi kiểm tra khi phù hợp. Không bịa dữ kiện. Chỉ trả JSON hợp lệ theo cấu trúc {title:string,slides:[{title:string,purpose:string,bullets:string[],visual_suggestion:string}]}.\n\n" +
     brief + "\n\nĐỊNH HƯỚNG CEO:\n" + direction +
@@ -245,7 +213,7 @@ async function generateTeamDeck({ requestText, subject, level, grade, env }) {
         departmentName: department.name,
         agentRole: agent.role,
         task: cleanField(plan?.task, 700) || department.mission || director.mission,
-        collaboratesWith: Array.isArray(plan?.collaboratesWith) ? plan.collaboratesWith.filter(id => ["groq","cloudflare","openrouter"].includes(id)) : []
+        collaboratesWith: Array.isArray(plan?.collaboratesWith) && plan.collaboratesWith.length ? plan.collaboratesWith.filter(id => ["groq","cloudflare","openrouter"].includes(id)) : (director.id === "groq" ? ["cloudflare"] : director.id === "cloudflare" ? ["openrouter"] : director.id === "openrouter" ? ["groq"] : [])
       };
     });
   }).filter(Boolean);
@@ -255,12 +223,12 @@ async function generateTeamDeck({ requestText, subject, level, grade, env }) {
     team: {
       ceo: "Gemini",
       members: ["Groq", "Cloudflare Workers AI", "OpenRouter"],
-      workflow: "Gemini giao việc → Groq nghiên cứu → Cloudflare đọc và phản biện nghiên cứu → OpenRouter đọc cả hai kết quả và phản biện sáng tạo → Gemini tổng hợp, kiểm tra và hoàn thiện; tái sử dụng đúng 3 lượt gọi chuyên gia, không phát sinh lượt gọi AI bổ sung",
+      workflow: "Gemini giao việc → Groq, Cloudflare và OpenRouter làm việc song song → Gemini đối chiếu, tổng hợp và hoàn thiện; bỏ lượt gọi lập kế hoạch trung gian để giảm thời gian chờ",
       models: {
         gemini: cleanField(env.GEMINI_MODEL, 100) || "gemini-3.5-flash-lite",
         groq: cleanField(env.GROQ_MODEL, 120) || "openai/gpt-oss-120b",
         cloudflare: cleanField(env.CLOUDFLARE_AI_MODEL, 140) || "@cf/zai-org/glm-4.7-flash",
-        openrouter: tasks[2].model
+        openrouter: creativeResult.model || cleanField(env.OPENROUTER_MODEL, 140) || "openrouter/free"
       }
     }
   };
