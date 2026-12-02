@@ -181,7 +181,7 @@ async function loadCompanyBuilding(){
   const ground=new THREE.Mesh(new THREE.CircleGeometry(26,80),new THREE.MeshStandardMaterial({color:0x111a2d,roughness:.85,metalness:.2}));ground.rotation.x=-Math.PI/2;ground.position.y=-.3;scene.add(ground);
   const grid=new THREE.GridHelper(40,40,0x38466d,0x26334f);grid.position.y=-.29;scene.add(grid);
   const building=new THREE.Group();scene.add(building);
-  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),pickables=[];
+  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),pickables=[],employeeActors=[];
   let directorData=defaultCompany.directors;
   const mat=(color,metalness=.35,roughness=.35,transparent=false,opacity=1)=>new THREE.MeshStandardMaterial({color,metalness,roughness,transparent,opacity,side:THREE.DoubleSide});
   function cube(parent,x,y,z,sx,sy,sz,material){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);parent.add(m);return m;}
@@ -227,8 +227,8 @@ async function loadCompanyBuilding(){
    const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.19,4,8),shirt);torso.position.set(0,.57,0);person.add(torso);
    const head=new THREE.Mesh(new THREE.SphereGeometry(.092,14,12),skin);head.position.set(0,.79,-.015);person.add(head);
    const cap=new THREE.Mesh(new THREE.SphereGeometry(.094,14,8,0,Math.PI*2,0,Math.PI*.52),hair);cap.position.set(0,.815,-.018);person.add(cap);
-   cylinderBetween(person,new THREE.Vector3(-.075,.62,0),new THREE.Vector3(-.13,.39,-.12),.035,shirt);
-   cylinderBetween(person,new THREE.Vector3(.075,.62,0),new THREE.Vector3(.13,.39,-.12),.035,shirt);
+   const leftArm=cylinderBetween(person,new THREE.Vector3(-.075,.62,0),new THREE.Vector3(-.13,.39,-.12),.035,shirt);
+   const rightArm=cylinderBetween(person,new THREE.Vector3(.075,.62,0),new THREE.Vector3(.13,.39,-.12),.035,shirt);
    cylinderBetween(person,new THREE.Vector3(-.055,.43,.02),new THREE.Vector3(-.06,.25,.11),.045,pants);
    cylinderBetween(person,new THREE.Vector3(.055,.43,.02),new THREE.Vector3(.06,.25,.11),.045,pants);
    const chair=cube(person,0,.26,.22,.3,.08,.28,mat(0x45536c,.2,.55));
@@ -237,6 +237,7 @@ async function loadCompanyBuilding(){
    const hit=cube(person,0,.55,0,.38,.78,.38,mat(color,.1,.6,true,.015));
    hit.userData={kind:'employee',director,department,agent,role,isDirector};
    pickables.push(hit);
+   employeeActors.push({person,head,leftArm,rightArm,phase:Math.random()*Math.PI*2});
    return person;
   }
   function makeWorkstation(parent,x,z,color,role,director,department,agent){
@@ -248,7 +249,7 @@ async function loadCompanyBuilding(){
   }
   function buildOrganizationFurniture(){
    while(organizationLayer.children.length)organizationLayer.remove(organizationLayer.children[0]);
-   pickables.length=0;
+   pickables.length=0;employeeActors.length=0;
    directorData.forEach((d,index)=>{
     const zone=zones[index],color=d.color||[0x9c8cff,0xf4a261,0x61a8ff,0x4dd6c2][index];
     const officeZ=zone.z+(index<2?-3.15:3.15);
@@ -325,7 +326,18 @@ async function loadCompanyBuilding(){
   document.querySelector('#view-home').onclick=()=>focusDirector(null);
   document.querySelector('#view-top').onclick=()=>{camera.position.set(0,36,.1);controls.target.set(0,.4,0);controls.update();};
   document.querySelector('#view-reset').onclick=()=>{camera.position.set(25,19,24);controls.target.set(0,.6,0);controls.update();};
-  let raf=0;function animate(){raf=requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}animate();
+  let raf=0;function animate(){
+    raf=requestAnimationFrame(animate);
+    const t=performance.now()*.001;
+    employeeActors.forEach((actor)=>{
+     const wave=Math.sin(t*2.2+actor.phase);
+     actor.person.position.y=.008+Math.abs(wave)*.012;
+     actor.head.rotation.y=Math.sin(t*.75+actor.phase)*.035;
+     actor.leftArm.rotation.z=wave*.045;
+     actor.rightArm.rotation.z=-wave*.045;
+    });
+    controls.update();renderer.render(scene,camera);
+   }animate();
   const observer=new ResizeObserver(()=>{const nw=Math.max(stage.clientWidth,320),nh=stage.clientHeight||520;camera.aspect=nw/nh;camera.updateProjectionMatrix();renderer.setSize(nw,nh);});observer.observe(stage);
   companySceneApi={focusFloor:focusDirector,scene,renderer,camera,controls,setDirectors:(list)=>{directorData=list.map(d=>({...defaultCompany.directors.find(x=>x.id===d.id),...d}));buildOrganizationFurniture();}};if(pendingCompanyDirectors)companySceneApi.setDirectors(pendingCompanyDirectors);
   renderCompanyDetail('Trụ sở công ty · Một mặt bằng','Kéo để xoay toàn bộ công ty, chụm hai ngón tay để thu phóng. Chọn một trong bốn khu giám đốc để xem các phòng ban và Agent.');
