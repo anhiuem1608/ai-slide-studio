@@ -460,7 +460,7 @@ async function loadCompanyBuilding(){
    renderCompanyDetail('Các phòng ban đang nhận nhiệm vụ',assignments.map(a=>a.directorName+' · '+a.departmentName+' · '+a.agentRole+': '+a.task).join(' | '));
    // Each assigned Agent walks to its named collaborator (if Gemini requested one), returns through the same corridor, then reports to its own director.
    // First complete all requested Agent-to-Agent meetings while every collaborator is still at its workstation.
-   await Promise.all(agents.map(async item=>{
+   for(const item of agents){
     const collaboratorId=(item.assignment.collaboratesWith||[]).find(id=>id!==item.assignment.directorId&&agents.some(other=>other.assignment.directorId===id));
     if(collaboratorId){
      const collaborator=agents.find(other=>other.assignment.directorId===collaboratorId);
@@ -468,7 +468,7 @@ async function loadCompanyBuilding(){
      await walkActor(item.actor,route);
      await walkActor(item.actor,route.slice(0,-1).reverse());
     }
-   }));
+   }
    // Each Agent returns to its own director for review only after the collaboration phase is complete.
    for(const item of agents){
     const director=directors[item.assignment.directorId];
@@ -479,7 +479,7 @@ async function loadCompanyBuilding(){
     const items=agents.filter(item=>item.assignment.directorId===id),first=items[0];
     return {...first,assignment:{...first.assignment,collaboratesWith:[...new Set(items.flatMap(item=>item.assignment.collaboratesWith||[]))]}};
    });
-   await Promise.all(directorReports.map(async item=>{
+   for(const item of directorReports){
     const source=directors[item.assignment.directorId];
     const otherId=(item.assignment.collaboratesWith||[]).find(id=>directors[id]&&id!==item.assignment.directorId);
     if(source&&otherId){
@@ -492,7 +492,7 @@ async function loadCompanyBuilding(){
      await walkActor(source,report);
      await walkActor(source,report.slice(0,-1).reverse());
     }
-   }));
+   }
    departmentJobIndicators.forEach(item=>item.group.visible=false);
    renderCompanyDetail('CEO Gemini đang duyệt kết quả','Các Agent đã báo cáo giám đốc phụ trách. Các giám đốc đã trình kết quả tới CEO Gemini để kiểm định cuối cùng.');
   }
