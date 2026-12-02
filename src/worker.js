@@ -187,7 +187,37 @@ function publicError(error) {
   return "Không thể tạo slide lúc này. Vui lòng thử lại.";
 }
 
-export default {
+
+function normalizeDirectorStructure(value, fallback) {
+  const source = value && typeof value === "object" ? value : {};
+  const departments = Array.isArray(source.departments) ? source.departments.slice(0, 4).map((department) => ({
+    name: cleanField(department?.name, 100) || "Phòng chuyên môn",
+    mission: cleanField(department?.mission, 260),
+    agents: Array.isArray(department?.agents) ? department.agents.slice(0, 4).map((agent) => ({
+      role: cleanField(agent?.role, 90) || "Agent chuyên trách",
+      task: cleanField(agent?.task, 220)
+    })) : []
+  })) : [];
+  if (!departments.length) throw new Error("INVALID_ORG_STRUCTURE");
+  return { ...fallback, departments };
+}
+async function generateCompanyStructure(env) {
+  const directors = [
+    { id: "gemini", name: "Gemini", title: "Giám đốc điều hành & chiến lược", provider: "gemini", mission: "Điều hành, chiến lược, phân bổ nguồn lực, điều phối dự án và kiểm định chất lượng cuối cùng." },
+    { id: "groq", name: "Groq", title: "Giám đốc nghiên cứu & tri thức", provider: "groq", mission: "Nghiên cứu học thuật, chuyên gia môn học, kiểm chứng dữ kiện và thư viện học liệu." },
+    { id: "cloudflare", name: "Cloudflare Workers AI", title: "Giám đốc học thuật & sư phạm", provider: "cloudflare", mission: "Thiết kế sư phạm, phân hóa theo cấp học, đánh giá, hoạt động và trải nghiệm học tập." },
+    { id: "openrouter", name: "OpenRouter", title: "Giám đốc sáng tạo & thiết kế", provider: "openrouter", mission: "Sáng tạo ý tưởng, thiết kế hình ảnh, bố cục Canva, kể chuyện và tương tác." }
+  ];
+  const results = await Promise.all(directors.map(async (director) => {
+    const prompt = "Bạn là " + director.name + ", giữ chức " + director.title + " tại AI Slide Studio. Hãy tự thiết kế cơ cấu khối do bạn phụ trách. Sứ mệnh: " + director.mission + "\nTự chia thành 2 đến 4 phòng ban phù hợp. Mỗi phòng ban tạo 2 đến 3 Agent chuyên trách với tên vai trò và nhiệm vụ rõ ràng. Agent là các vai trò chuyên môn có thể được giao việc, không phải con người. Tránh trùng chức năng giữa các phòng ban. Trả lời tiếng Việt, chỉ JSON hợp lệ dạng {departments:[{name:string,mission:string,agents:[{role:string,task:string}]}]}. Không thêm markdown.";
+    let raw;
+    if (director.provider === "gemini") raw = await callGemini(prompt, env);
+    else raw = await callProvider(director.provider, prompt, env);
+    return { ...normalizeDirectorStructure(parseModelJson(raw), director), provider: director.provider };
+  }));
+  return results;
+}
+\nexport default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const canvaResponse = await handleCanvaRequest(request, env);
@@ -195,6 +225,21 @@ export default {
 
     if (url.pathname === "/api/health" && request.method === "GET") {
       return json({ ok: true, service: "AI Slide Studio", version: "2.0.0" });
+    }
+    if (url.pathname === "/api/company/structure") {
+      if (request.method !== "POST") return json({ error: "Phương thức không được hỗ trợ." }, 405);
+      const missing = [
+        ["GEMINI_API_KEY", "Gemini"], ["GROQ_API_KEY", "Groq"],
+        ["AI", "Cloudflare Workers AI binding"], ["OPENROUTER_API_KEY", "OpenRouter"]
+      ].filter(([key]) => key === "AI" ? !env.AI : !env[key]).map(([, name]) => name);
+      if (missing.length) return json({ error: "Chưa đủ cấu hình cho ban giám đốc: " + missing.join(", ") + "." }, 503);
+      try {
+        const directors = await generateCompanyStructure(env);
+        return json({ directors, createdAt: new Date().toISOString() });
+      } catch (error) {
+        console.error("Company organization failed", error?.name || "Error", error?.message || "");
+        return json({ error: publicError(error) === "Không thể tạo slide lúc này. Vui lòng thử lại." ? "Một giám đốc AI chưa thể hoàn thành sơ đồ phòng ban. Hãy thử lại sau." : publicError(error) }, 502);
+      }
     }
     if (url.pathname === "/api/providers" && request.method === "GET") {
       const providers = {
