@@ -38,7 +38,7 @@ footer{margin-top:28px;color:#929bad;font-size:12px;text-align:center}
 <script>
 const form=document.querySelector('#create-form'),submit=document.querySelector('#submit'),statusEl=document.querySelector('#status'),output=document.querySelector('#output'),slidesEl=document.querySelector('#slides');
 const providerHint=document.querySelector('#provider-hint');
-async function refreshProviders(){try{const r=await fetch('/api/providers');const d=await r.json();const labels={gemini:'Gemini',groq:'Groq',cloudflare:'Cloudflare Workers AI',openrouter:'OpenRouter'};providerHint.textContent=Object.entries(labels).map(([key,name])=>name+((d.providers||{})[key]?' · đã cấu hình':' · chưa cấu hình API key')).join('  |  ')+(d.providers?.team?' · Đội ngũ đã sẵn sàng':' · Chưa đủ cấu hình để chạy nhóm');}catch{providerHint.textContent='Không kiểm tra được trạng thái các dịch vụ AI.';}}
+async function refreshProviders(){try{const r=await fetch('/api/providers');const d=await r.json();const labels={gemini:'Gemini',groq:'Groq',cloudflare:'Cloudflare Workers AI',openrouter:'OpenRouter'};providerHint.textContent=Object.entries(labels).map(([key,name])=>name+((d.providers||{})[key]?' · sẵn sàng':(key==='cloudflare'?' · chưa bật AI binding':' · chưa có API key'))).join('  |  ')+(d.providers?.team?' · Đội ngũ đã sẵn sàng':' · Chưa đủ cấu hình để chạy nhóm');}catch{providerHint.textContent='Không kiểm tra được trạng thái các dịch vụ AI.';}}
 refreshProviders();
 let latest=null,pendingCanvaJobId=sessionStorage.getItem('ass_pending_canva_job');
 form.addEventListener('submit',async e=>{e.preventDefault();const request=document.querySelector('#request').value.trim();if(!request)return;
