@@ -7,7 +7,8 @@ AI Slide Studio turns a short Vietnamese brief into a structured, classroom-read
 - Responsive Vietnamese interface.
 - Required brief; subject, education level, and grade are optional.
 - Cloudflare Worker API at `/api/generate`.
-- Gemini-powered slide generation with a structured JSON response.
+- Multi-provider slide generation: Gemini, Claude (Anthropic), and Grok (xAI), with a shared validated slide schema.
+- Provider selection in the Vietnamese interface and server-side API-key readiness checks.
 - Output validation and clearer handling for invalid requests, API limits, authentication errors, and timeouts.
 - Preview the generated slides and copy the complete content.
 - Canva Connect OAuth with PKCE, encrypted token storage, automatic access-token refresh, and a resumable design-generation job flow (requires Canva app credentials and account eligibility).
@@ -20,7 +21,7 @@ AI Slide Studio turns a short Vietnamese brief into a structured, classroom-read
 4. Deploy the Worker.
 5. Check `/api/health`, then create a test slide using `/api/generate`.
 
-Never put the Gemini API key in frontend code or commit it to this repository.
+Never put provider API keys in frontend code or commit them to this repository. Store them as Cloudflare Worker secrets.
 
 ## API
 
@@ -37,11 +38,19 @@ Example request:
   "request": "Tạo bài giảng về vòng tuần hoàn của nước, có ví dụ thực tế và câu hỏi tương tác.",
   "subject": "Khoa học tự nhiên",
   "level": "THCS",
-  "grade": "Lớp 6"
+  "grade": "Lớp 6",
+  "provider": "gemini"
 }
 ```
 
-Only `request` is required. The other fields are optional. The response contains a title and an array of slides with `title`, `purpose`, `bullets`, and `visual_suggestion`.
+Only `request` is required. The other fields are optional. The response contains a title and an array of slides with `title`, `purpose`, `bullets`, and `visual_suggestion`. The `provider` field is optional and defaults to `gemini`; supported values are `gemini`, `claude`, and `grok`.
+
+## AI providers
+
+- Gemini uses the Google Generative Language API.
+- Claude uses Anthropic Messages API with JSON-schema constrained output.
+- Grok uses the xAI Responses API with structured JSON output.
+- Each provider is optional and requires its own paid/API account and API key. The app never sends API keys to the browser.
 
 ## Roadmap
 
