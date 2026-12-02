@@ -3,6 +3,7 @@
   "name": "ai-slide-studio",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-02",
+  "ai": { "binding": "AI" },
   "kv_namespaces": [
     { "binding": "CANVA_SESSIONS", "id": "8bedad40152c43f787f5ee76b1ee4131" }
   ],
